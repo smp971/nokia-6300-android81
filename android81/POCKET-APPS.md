@@ -10,7 +10,7 @@ Choose **Full** interface mode if needed. In the app menu, `*` / `#` change cate
 | --- | --- | --- |
 | Leo News | Communication | RSS/Atom subscriptions, explicit refresh, bounded offline cache, plain-text article view, saved articles and original-page opening in Leo Browser |
 | Leo Podcasts | Media | Audio enclosures from RSS/Atom, online playback, downloads, an episode journal, file access and verified SD promotion |
-| Internet radio | Media | FM/Internet source switch, ten Romanian presets, favorites, custom MP3/AAC URLs and an on-demand ICY current-track sample |
+| Internet radio | Media | FM/Internet source switch, 100 built-in MP3/AAC stations, country and genre browsing, T9 search, live spectrum, shared WebUI favorites and personal stations |
 | SSH / SFTP | Communication | Password login, explicit SHA-256 host-key approval, changed-key refusal, a PTY shell with line entry/Ctrl+C, directory browsing and confirmed upload/download |
 | Dictionary | Tools | Both RO→EN and EN→RO search, accent folding, 48 original starter pairs, manual additions, UTF-8 CSV/TSV replacement import and CSV export |
 | Study | Tools | Question/answer cards, due counts, four review grades, simple scheduled repetition, stable-ID updates/deletion, CSV/TSV append import and export |
@@ -20,6 +20,21 @@ Choose **Full** interface mode if needed. In the app menu, `*` / `#` change cate
 | QR codes | Tools | Text/link, Wi-Fi and vCard payloads; black-and-white screen display and explicitly confirmed PNG export |
 
 The **All** category also contains all ten. No camera, GPS, NFC or touchscreen is required.
+
+### Internet radio directory
+
+From the player, press `#` for the station list. **Options** opens name or T9
+search, country and genre browsing, favorites, and personal stations. The list
+is bundled with KeyShell and includes 40 Romanian stations among 100 entries in
+12 countries. The original 10 presets keep their URLs, so existing favorites
+remain valid. Added presets come from the public [Radio Browser directory](https://docs.radio-browser.info/),
+using its working direct MP3/AAC listings. Stream availability depends on each
+broadcaster.
+
+The spectrum reads 12 bands from the playing stream’s audio session while the
+player is visible. The **Radio** page in WebUI edits the same library used by
+the phone, with administrator access for personal stations and favorites.
+
 
 ![New apps in the real launcher](../archive/screenshots/leo-pocket-apps.png)
 

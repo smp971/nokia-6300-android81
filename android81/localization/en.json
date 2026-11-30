@@ -3128,5 +3128,17 @@
   "În Telefon poți introduce numărul sau cifrele T9 ale numelui. Numerele recunoscute apar primele, cu fotografia disponibilă ori inițiale. OK pe rezultat alege contactul. Verde începe alegerea SIM-ului. Codurile USSD/MMI cu * și # sunt trimise numai după alegerea SIM-ului; răspunsul și meniurile vin prin dialogul Android al operatorului.\n\nAlăturarea fotografiei nu inițiază un apel. *#06# afișează local IMEI. Istoric și Statistici sunt file separate.\n\nApelurile și SMS pe SIM 1 au confirmări reale. SIM 2, DTMF și IMS/VoLTE/VoWiFi au scenarii separate încă de validat.": "In Phone, enter a number or T9 digits of a name. Known numbers appear first, with a photo or initials. OK chooses a contact. Green opens the SIM picker. USSD/MMI codes containing * and # are sent only after selecting a SIM; Android handles operator replies and menus.\n\nChoosing a photo never places a call. *#06# displays the device IMEI locally. History and Statistics are separate tabs.\n\nCarrier calls, SMS and IMS features require their separate device/operator trials.",
   "Permite": "Allow",
   "Fără acces": "No access",
-  "Apasă OK pentru a permite modificarea luminozității": "Press OK to allow brightness changes"
+  "Apasă OK pentru a permite modificarea luminozității": "Press OK to allow brightness changes",
+  "Caută post": "Find station",
+  "După țară": "By country",
+  "După gen": "By genre",
+  "Posturile mele": "My stations",
+  "Editează postul": "Edit station",
+  "Niciun post pentru această selecție": "No stations in this selection",
+  "Nume de post invalid": "Invalid station name",
+  "Postul nu mai există": "Station no longer exists",
+  "Dance / Electronică": "Dance / Electronic",
+  "Muzică din lume": "World music",
+  "Spectru · live": "Live spectrum",
+  "În player, # deschide catalogul și tastele 4 / 6 schimbă postul. În catalog, Opțiuni oferă căutare după nume sau cifre T9, țări, genuri, favorite și posturile tale. OK pornește sau oprește postul selectat. Spectrul urmărește frecvențele fluxului redat când playerul este vizibil.": "In the player, # opens the directory and 4 / 6 selects the previous or next station. Directory Options offers search by name or T9 digits, countries, genres, favorites and personal stations. OK starts or stops the selected station. The spectrum shows the playing stream’s frequencies while the player is visible."
 }

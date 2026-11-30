@@ -43,6 +43,7 @@ No production wake lock is held. If the display is asleep, use **Trezește**, th
 | **Prezentare** | Actual battery/charging, storage, RAM, health and catalog counts |
 | **Aplicații și foldere / Aspect** | Stage folder/theme/grid changes and explicitly apply them on Nokia |
 | **Fișiere** | Upload/download in the existing Companion exchange directory |
+| **Radio** | Filter the phone’s 100-station catalog, change favorites and add, edit or remove personal stream URLs as an administrator |
 | **Administrare** | Own password, administrator/viewer accounts, WebUI theme, automatic startup and feature switches |
 
 Call audio stays on Nokia. Active-call actions require KeyShell's default-dialer

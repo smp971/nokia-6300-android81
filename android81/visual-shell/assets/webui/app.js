@@ -74,7 +74,7 @@
     tab = name;
     document.querySelectorAll('.tab-panel').forEach(node => { node.hidden = node.id !== name; });
     document.querySelectorAll('[data-tab]').forEach(button => button.classList.toggle('active',button.dataset.tab === name));
-    $('breadcrumb').textContent = {overview:'Prezentare',apps:'Aplicații și foldere',appearance:'Aspect',files:'Fișiere',security:'Administrare',remote:'Control telefon',calls:'Apeluri',sms:'Mesaje',contacts:'Contacte'}[name] || name;
+    $('breadcrumb').textContent = {overview:'Prezentare',apps:'Aplicații și foldere',appearance:'Aspect',files:'Fișiere',radio:'Radio',security:'Administrare',remote:'Control telefon',calls:'Apeluri',sms:'Mesaje',contacts:'Contacte'}[name] || name;
     window.dispatchEvent(new CustomEvent('keyshell-tab',{detail:name}));
     if (name === 'files' && live && model.webui.files) busy('load-files', loadFiles);
     if (name === 'security' && live && model.account.role === 'admin') busy('save-webui',loadAdmin);

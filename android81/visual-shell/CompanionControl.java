@@ -22,13 +22,18 @@ final class CompanionControl {
     }
     boolean serve(String method,String path,String session,JSONObject account,InputStream in,Map<String,String> headers,OutputStream out)throws Exception {
         boolean remote=path.startsWith("/api/remote/"),communication=path.startsWith("/api/phone/");
-        if(!remote&&!communication)return false;
-        if(!account.optString("role").equals("admin")||!CompanionSettings.feature(context,remote?"remote":"communication")){
+        boolean radio=path.equals("/api/radio/stations");
+        if(!remote&&!communication&&!radio)return false;
+        if(!account.optString("role").equals("admin")
+                ||!radio&&!CompanionSettings.feature(context,remote?"remote":"communication")){
             CompanionServer.reply(out,403,"text/plain","Feature or role denied");return true;
         }
         try{
             JSONObject result=null;
-            if(remote){
+            if (radio) {
+                if (method.equals("GET")) result = CompanionRadio.snapshot(context);
+                else if (method.equals("POST")) result = CompanionRadio.update(context, CompanionServer.json(in, headers));
+            } else if(remote){
                 if(path.equals("/api/remote/screen")&&method.equals("GET")){
                     screen(headers,out);return true;
                 }
