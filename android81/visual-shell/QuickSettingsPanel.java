@@ -68,7 +68,9 @@ final class QuickSettingsPanel extends View {
     private void slider(Canvas canvas,int item,int value,int min,int max,String text,boolean available){
         RectF box=bounds[item];surface(canvas,box,false,item);int color=available?palette.accent:palette.secondary();
         label(canvas,QuickSettingsControls.TITLES[item],box.left+dp(10),box.top+dp(15*scale),13,Color.WHITE,Paint.Align.LEFT,box.width()-dp(78*scale));
-        label(canvas,available?text:L.t("Lipsă"),box.right-dp(10),box.top+dp(15*scale),12,color,Paint.Align.RIGHT,dp(68*scale));
+        String status = text;
+        if (!available) status = item == BRIGHTNESS ? L.t("Fără acces") : L.t("Lipsă");
+        label(canvas,status,box.right-dp(10),box.top+dp(15*scale),12,color,Paint.Align.RIGHT,dp(68*scale));
         float y=box.top+dp(31*scale),left=box.left+dp(34*scale),right=box.right-dp(12),radius=dp(4),progress=max<=min?0:Math.max(0,Math.min(1,(value-min)/(float)(max-min)));
         icon(canvas,item,false,box.left+dp(18*scale),y);paint.setColor(palette.divider());canvas.drawRoundRect(left,y-radius,right,y+radius,radius,radius,paint);
         float thumb=left+(right-left)*progress;paint.setColor(color);if(thumb>left)canvas.drawRoundRect(left,y-radius,thumb,y+radius,radius,radius,paint);canvas.drawCircle(thumb,y,dp(selected==item&&hasFocus()?6:5),paint);
@@ -84,7 +86,16 @@ final class QuickSettingsPanel extends View {
     public boolean onKeyDown(int key,KeyEvent event){
         if(key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER){if(event.getRepeatCount()==0)okDown=event.getDownTime();return true;}
         if(key>=KeyEvent.KEYCODE_DPAD_UP&&key<=KeyEvent.KEYCODE_DPAD_RIGHT){
-            if(selected>=5&&(key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT)){if(state!=null)change(selected,(selected==BRIGHTNESS?state.brightnessPercent():state.media)+(key==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1)*(selected==BRIGHTNESS?5:1));}
+            if(selected>=BRIGHTNESS&&(key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT)){
+                if (state == null) return true;
+                boolean brightness = selected == BRIGHTNESS;
+                int current = brightness ? state.brightnessPercent() : state.media;
+                int step = brightness ? 5 : 1;
+                int next = current + (key == KeyEvent.KEYCODE_DPAD_RIGHT ? step : -step);
+                if (brightness && !state.writable) {
+                    if (event.getRepeatCount() == 0) actions.value(selected, next);
+                } else change(selected, next);
+            }
             else select(navigation(selected,key,lastTile));return true;
         }return super.onKeyDown(key,event);
     }

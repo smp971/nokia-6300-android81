@@ -40,10 +40,18 @@ final class QuickSettingsControls {
         if(!Settings.Secure.putInt(context.getContentResolver(),Settings.Secure.LOCATION_MODE,next))throw new IllegalStateException(L.t("Localizarea nu poate fi schimbată"));
         if(before>0)saved.edit().putInt("location-mode",before).apply();
     }
-    void brightness(int percent){
-        if(!Settings.System.canWrite(context))throw new IllegalStateException(L.t("Acces setări neacordat"));
-        int value=Math.round(bounded(percent,5,100)*255f/100);
-        if(!Settings.System.putInt(context.getContentResolver(),Settings.System.SCREEN_BRIGHTNESS_MODE,Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)||!Settings.System.putInt(context.getContentResolver(),Settings.System.SCREEN_BRIGHTNESS,value))throw new IllegalStateException(L.t("Luminozitate nesalvată"));
+    void brightness(int percent) {
+        if (!Settings.System.canWrite(context)) {
+            throw new IllegalStateException(L.t("Acces setări neacordat"));
+        }
+        ContentResolver settings = context.getContentResolver();
+        int value = Math.round(bounded(percent, 5, 100) * 255f / 100);
+        if (!Settings.System.putInt(settings, Settings.System.SCREEN_BRIGHTNESS_MODE,
+                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
+                || !Settings.System.putInt(settings, Settings.System.SCREEN_BRIGHTNESS, value)) {
+            throw new IllegalStateException(L.t("Luminozitate nesalvată"));
+        }
+        LeoApplication.enableManualBrightness(context);
     }
     void media(int level){AudioManager audio=(AudioManager)context.getSystemService(Context.AUDIO_SERVICE);audio.setStreamVolume(AudioManager.STREAM_MUSIC,bounded(level,0,audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)),0);}
 }

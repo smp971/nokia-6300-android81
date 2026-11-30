@@ -3,12 +3,20 @@ import ro.leo.i18n.Language;
 import android.app.*;import android.content.*;import android.os.*;import android.provider.Settings;import android.view.accessibility.AccessibilityManager;import java.util.*;
 /** Visible-only UI timing and bounded repair of an already-enabled own key service. */
 public final class LeoApplication extends Application implements Application.ActivityLifecycleCallbacks {
+ private LeoBacklight backlight;
+ static void enableManualBrightness(Context context) {
+  Context app = context.getApplicationContext();
+  if (app instanceof LeoApplication) {
+   LeoBacklight display = ((LeoApplication) app).backlight;
+   if (display != null) display.enableManualControl();
+  }
+ }
  private final Handler main=new Handler();private long due;static long worstDelay;private boolean visible,ownsKeys;private static long lastRepair;private static boolean repairing;
  private final Runnable repair=new Runnable(){public void run(){if(visible){recoverKeys(LeoApplication.this);repairKeys(LeoApplication.this,false);LeoNotificationService.recoverRepair(LeoApplication.this);LeoNotificationService.ensure(LeoApplication.this);}}};
  private final ScreenTicker pulse=new ScreenTicker(this,new ScreenTicker.Work(){public long refresh(){if(!visible)return 0;long now=SystemClock.uptimeMillis();if(due!=0)worstDelay=Math.max(worstDelay,Math.max(0,now-due));due=now+2000;return 2000;}},new Runnable(){public void run(){due=0;}});
  boolean ownsServices(){return ownsKeys;}
  private boolean ownsKeyService(){try{ActivityManager manager=(ActivityManager)getSystemService(ACTIVITY_SERVICE);List<ActivityManager.RunningAppProcessInfo> processes=manager.getRunningAppProcesses();if(processes!=null)for(ActivityManager.RunningAppProcessInfo process:processes)if(process.pid==android.os.Process.myPid())return getPackageName().equals(process.processName);}catch(RuntimeException unavailable){}return false;}
- public void onCreate(){super.onCreate();ownsKeys=ownsKeyService();if(ownsKeys){UpdateRecovery.startup(this);recoverKeys(this);LeoNotificationService.recoverRepair(this);registerReceiver(new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){BatterySession.observe(c,i);}},new IntentFilter(Intent.ACTION_BATTERY_CHANGED));}BackupEngine.recoverOnStartup(this);Language.sync(this);final Thread.UncaughtExceptionHandler previous=Thread.getDefaultUncaughtExceptionHandler();Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler(){public void uncaughtException(Thread thread,Throwable failure){FaultLedger.record(LeoApplication.this,"Uncaught",failure);if(previous!=null)previous.uncaughtException(thread,failure);else android.os.Process.killProcess(android.os.Process.myPid());}});registerActivityLifecycleCallbacks(this);}
+ public void onCreate(){super.onCreate();ownsKeys=ownsKeyService();if(ownsKeys){backlight=LeoBacklight.forDevice(this);UpdateRecovery.startup(this);recoverKeys(this);LeoNotificationService.recoverRepair(this);registerReceiver(new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){BatterySession.observe(c,i);}},new IntentFilter(Intent.ACTION_BATTERY_CHANGED));}BackupEngine.recoverOnStartup(this);Language.sync(this);final Thread.UncaughtExceptionHandler previous=Thread.getDefaultUncaughtExceptionHandler();Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler(){public void uncaughtException(Thread thread,Throwable failure){FaultLedger.record(LeoApplication.this,"Uncaught",failure);if(previous!=null)previous.uncaughtException(thread,failure);else android.os.Process.killProcess(android.os.Process.myPid());}});registerActivityLifecycleCallbacks(this);}
  static void recoverKeys(Context c){if(!repairing)restoreKeys(c);}
  private static void restoreKeys(Context c){
   final SharedPreferences p=c.getSharedPreferences("key-service-repair",0);if(!p.contains("before"))return;

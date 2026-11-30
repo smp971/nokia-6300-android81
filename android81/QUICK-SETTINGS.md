@@ -13,8 +13,9 @@ minimum pixel size. Large text scrolls to the selected control.
 From Home press Up, or choose Quick settings in the dedicated global Menu.
 Arrows move between tiles. OK toggles a connection or opens the shared profile
 picker. On a slider, Left/Right changes brightness by 5% or music volume by one
-step; OK opens a level picker with the current value selected. Brightness uses
-manual mode, with a 5% floor. Media changes STREAM_MUSIC only.
+step. The slider applies the change directly. If Android has blocked settings
+access, the brightness slider shows “No access” and OK opens permission settings.
+Brightness uses manual mode with a 5% floor. Media changes STREAM_MUSIC only.
 
 The left softkey opens Options: Wi-Fi/Bluetooth/location/hotspot details, SIMs,
 all four separate audio streams and contextual help. Back returns to the prior
@@ -62,3 +63,18 @@ were restored afterward. No Wi-Fi SSID, credentials or private notifications
 appear in these images. Source: `QuickSettingsActivity`, `QuickSettingsPanel`,
 `QuickSettingsControls`, `HotspotControl`; regression runner:
 `python android81/build-pocket-tests-windows.py --quick-settings`.
+
+## LCD brightness fix · 1 December 2026
+
+On the installed Oreo image, the KeyShell percentage and Android's requested
+brightness changed while the LCD stayed at level 127. The LCD driver accepted
+explicit brightness changes. For this Nokia image, KeyShell now applies the
+saved manual level through the existing device helper after the first slider
+adjustment. It batches rapid changes and reapplies the level after screen wake.
+The helper leaves a blanked display alone and holds no wake lock.
+
+Physical keypad steps changed the LCD from 127 to 140 and back to 128. The LCD
+read 0 with the screen off and returned to 128 after wake. The initial setting
+was restored, with Android and the LCD both reporting 64 (25%). OK stayed on
+both sliders without opening level lists. The full audio levels remain available
+under Options → Separate volumes.

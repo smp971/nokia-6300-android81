@@ -41,7 +41,13 @@ public final class QuickSettingsTests extends Instrumentation {
         key(KeyEvent.KEYCODE_DPAD_RIGHT);check(original.selected()==1,"right chooses Bluetooth");key(KeyEvent.KEYCODE_DPAD_DOWN);check(original.selected()==4,"down chooses profile");
         key(KeyEvent.KEYCODE_DPAD_CENTER);check(KeypadDialog.current()!=null,"profile uses shared picker");key(KeyEvent.KEYCODE_BACK);check(page.panel==original&&original.selected()==4,"profile cancellation preserves tile and panel");
         key(KeyEvent.KEYCODE_DPAD_DOWN);check(original.selected()==5,"profile down chooses brightness");key(KeyEvent.KEYCODE_DPAD_UP);check(original.selected()==4,"up returns to previous tile");
-        select(5);key(KeyEvent.KEYCODE_DPAD_CENTER);KeypadDialog levels=KeypadDialog.current();check(levels!=null&&(Integer)field(levels,"selected")==Math.max(0,Math.round(original.state().brightnessPercent()/5f)-1),"exact brightness picker starts at current level");key(KeyEvent.KEYCODE_BACK);
+        select(5);
+        key(KeyEvent.KEYCODE_DPAD_CENTER);
+        check(KeypadDialog.current()==null&&original.selected()==5,"OK leaves brightness on its slider");
+        select(6);
+        key(KeyEvent.KEYCODE_DPAD_CENTER);
+        check(KeypadDialog.current()==null&&original.selected()==6,"OK leaves media on its slider");
+        select(5);
         int[] other={AudioManager.STREAM_RING,AudioManager.STREAM_ALARM,AudioManager.STREAM_VOICE_CALL};int[] before=new int[other.length];for(int i=0;i<other.length;i++)before[i]=audio.getStreamVolume(other[i]);
         int b=original.state().brightnessPercent();int direction=b>=95?KeyEvent.KEYCODE_DPAD_LEFT:KeyEvent.KEYCODE_DPAD_RIGHT;key(direction);check(Math.abs(original.state().brightnessPercent()-b)==5,"left/right writes brightness by five percent");check(Settings.System.getInt(getTargetContext().getContentResolver(),Settings.System.SCREEN_BRIGHTNESS_MODE)==0,"slider selects manual brightness");
         select(6);int v=audio.getStreamVolume(AudioManager.STREAM_MUSIC);key(v==audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)?KeyEvent.KEYCODE_DPAD_LEFT:KeyEvent.KEYCODE_DPAD_RIGHT);check(Math.abs(audio.getStreamVolume(AudioManager.STREAM_MUSIC)-v)==1,"media slider changes music by one step");for(int i=0;i<other.length;i++)check(before[i]==audio.getStreamVolume(other[i]),"other stream remains unchanged "+other[i]);
@@ -65,7 +71,7 @@ public final class QuickSettingsTests extends Instrumentation {
     }
     public void onCreate(Bundle args){start();}
     public void onStart(){Bundle result=new Bundle();try{
-        getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);Context c=getTargetContext();snapshot("appearance");snapshot("accessibility");
+        getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);Context c=getTargetContext();snapshot("appearance");snapshot("accessibility");snapshot("quick-settings");
         brightness=Settings.System.getInt(c.getContentResolver(),Settings.System.SCREEN_BRIGHTNESS);mode=Settings.System.getInt(c.getContentResolver(),Settings.System.SCREEN_BRIGHTNESS_MODE);audio=(AudioManager)c.getSystemService(Context.AUDIO_SERVICE);media=audio.getStreamVolume(AudioManager.STREAM_MUSIC);settingsSaved=true;
         awake=((PowerManager)c.getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK|PowerManager.ACQUIRE_CAUSES_WAKEUP,"keyshell:quick-settings-checks");awake.acquire(180000);
         ui(new Runnable(){public void run(){c.getSharedPreferences("appearance",0).edit().putInt("theme",17).commit();c.getSharedPreferences("accessibility",0).edit().putInt("text",0).putBoolean("contrast",false).commit();}});shots=new File(c.getFilesDir(),"quick-settings-shots");shots.mkdirs();controls();rendering();result.putString("result","PASS "+checks+" quick settings checks; radios/profile untouched; brightness/media restored");

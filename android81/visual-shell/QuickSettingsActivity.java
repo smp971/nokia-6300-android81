@@ -4,6 +4,7 @@ import android.bluetooth.BluetoothAdapter;
 import android.content.*;
 import android.database.ContentObserver;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.*;
 import android.provider.Settings;
@@ -40,18 +41,59 @@ public final class QuickSettingsActivity extends LeoActivity {
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setFocusable(false);scroll.setClipToPadding(false);
         panel=new QuickSettingsPanel(this,new QuickSettingsPanel.Actions(){public void activate(int item){QuickSettingsActivity.this.activate(item);}public void value(int item,int value){setLevel(item,value);}public void focused(int item){quickSelected=item;updateFooter();}},quickSelected);
         scroll.addView(panel,new ScrollView.LayoutParams(-1,-2));root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        left=new Runnable(){public void run(){menu();}};refreshPanel();updateFooter();panel.requestFocus();
+        left=new Runnable(){public void run(){menu();}};refreshPanel();panel.requestFocus();
     }
     private void refreshPanel(){if(panel==null||root!=dashboard)return;panel.state(controls.read());updateFooter();}
-    private void updateFooter(){if(root!=dashboard)return;footer(L.t("Opțiuni"),quickSelected==4?L.t("Alege"):quickSelected>=5?L.t("Nivel"):L.t("Comută"),L.t("Înapoi"));}
-    private void setLevel(int item,int value){try{if(item==QuickSettingsPanel.BRIGHTNESS)controls.brightness(value);else if(item==QuickSettingsPanel.MEDIA)controls.media(value);}catch(RuntimeException error){notice(error.getMessage()==null?L.t("Nivelul nu poate fi schimbat"):error.getMessage());}refreshPanel();}
-    private void activate(int item){
-        try{if(item==0)controls.toggleWifi();else if(item==1)controls.toggleBluetooth();else if(item==2)controls.toggleLocation();else if(item==3){hotspot();return;}else if(item==4){SoundProfiles.select(this,new Runnable(){public void run(){refreshPanel();}});return;}else{levels(item);return;}refreshPanel();}
-        catch(RuntimeException error){notice(error.getMessage()==null?L.t("Setarea nu poate fi schimbată"):error.getMessage());refreshPanel();}
+    private void updateFooter() {
+        if (root != dashboard) return;
+        String center = L.t("Comută");
+        if (quickSelected == 4) center = L.t("Alege");
+        if (quickSelected >= QuickSettingsPanel.BRIGHTNESS) center = "← / →";
+        if (quickSelected == QuickSettingsPanel.BRIGHTNESS && panel.state() != null
+                && !panel.state().writable)
+            center = L.t("Permite");
+        footer(L.t("Opțiuni"), center, L.t("Înapoi"));
     }
-    private void levels(final int item){
-        QuickSettingsControls.State state=controls.read();int max=item==5?20:state.mediaMax;String[] choices=new String[item==5?20:max+1];for(int i=0;i<choices.length;i++)choices[i]=item==5?((i+1)*5)+"%":L.t("Nivel ")+i+" / "+max;
-        new KeypadDialog(this,QuickSettingsControls.TITLES[item],choices,new KeypadDialog.Action(){public void select(int index){setLevel(item,item==5?(index+1)*5:index);}}).initialSelection(item==5?Math.round(state.brightnessPercent()/5f)-1:state.media).show();
+
+    private void setLevel(int item, int value) {
+        try {
+            if (item == QuickSettingsPanel.BRIGHTNESS) controls.brightness(value);
+            else if (item == QuickSettingsPanel.MEDIA) controls.media(value);
+        } catch (RuntimeException error) {
+            if (item == QuickSettingsPanel.BRIGHTNESS && !Settings.System.canWrite(this))
+                notice(L.t("Apasă OK pentru a permite modificarea luminozității"));
+            else notice(error.getMessage() == null ? L.t("Nivelul nu poate fi schimbat") : error.getMessage());
+        }
+        refreshPanel();
+    }
+
+    private void openBrightnessPermission() {
+        Intent settings = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                Uri.fromParts("package", getPackageName(), null));
+        try {
+            startActivity(settings);
+        } catch (ActivityNotFoundException | SecurityException unavailable) {
+            notice(L.t("Acces setări neacordat"));
+        }
+    }
+    private void activate(int item) {
+        if (item >= QuickSettingsPanel.BRIGHTNESS) {
+            if (item == QuickSettingsPanel.BRIGHTNESS && !Settings.System.canWrite(this))
+                openBrightnessPermission();
+            return;
+        }
+        try {
+            if (item == 0) controls.toggleWifi();
+            else if (item == 1) controls.toggleBluetooth();
+            else if (item == 2) controls.toggleLocation();
+            else if (item == 3) hotspot();
+            else SoundProfiles.select(this, new Runnable() {
+                public void run() { refreshPanel(); }
+            });
+        } catch (RuntimeException error) {
+            notice(error.getMessage() == null ? L.t("Setarea nu poate fi schimbată") : error.getMessage());
+        }
+        refreshPanel();
     }
     private void hotspot(){
         int state=HotspotControl.state(this);if(state==10||state==12){notice(L.t("Așteaptă schimbarea stării"));return;}
