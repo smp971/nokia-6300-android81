@@ -12,6 +12,7 @@ python3 "$TASK_DIR/patch-phone-rendering.py"
 python3 "$TASK_DIR/patch-phone-lte.py"
 python3 "$TASK_DIR/patch-adreno-hwui-fence.py"
 python3 "$TASK_DIR/patch-hwc1-dispsync.py"
+python3 "$TASK_DIR/patch-display-fade.py"
 bash "$TASK_DIR/stage-device.sh"
 cd /root/android81-leo/src
 source build/envsetup.sh

@@ -19,6 +19,15 @@ SystemUI. Rebuilding only the shell APK will not change the actual status bar.
 The framework keypad build applies `patch-systemui-modern.py` before compiling
 SystemUI; existing theme indices and Android's status-bar controllers are retained.
 
+The full Android Go build applies `patch-display-fade.py` to Oreo's display
+controller and ColorFade layer. Leo uses a translucent black surface for a
+110 ms screen reveal and a 140 ms fade to black. The transition runs with the
+display power state machine using a dim layer. The fade is opt-in until the
+first hardware trial. Set `persist.leo.screen_fade` to `true` before restarting
+a ROM built with this patch. Set it back to `false` for the original transition.
+The patch applies to the pinned Oreo sources, with compilation and handset
+validation pending.
+
 The [versioned app-bundle generator](RELEASE-APPS.md) provides preflight checks,
 two APKs, a SHA-256 manifest and an explicit installer. App build scripts accept
 `LEO_AOSP_ROOT` and `LEO_JAVA_HOME`. This does not replace AOSP tree preparation
