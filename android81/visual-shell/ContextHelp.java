@@ -81,7 +81,7 @@ final class ContextHelp {
             return L.t("În player, OK sau 5 pornește ori oprește radioul. Stânga / dreapta sau 4 / 6 schimbă postul, iar sus / jos reglează volumul. # deschide lista de posturi. În listă, OK alege postul și Înapoi revine la player.");
         }
         if (page.contains("NowPlaying")) {
-            return L.t("* schimbă sursa între Muzică și FM. # deschide playerul sursei. Pentru comenzile sursei curente, deschide Opțiuni → Info / Ajutor.");
+            return L.t("Stânga și dreapta schimbă tabul între Muzică, Internet și Radio FM. Tasta * trece la tabul următor. Tasta # deschide playerul sursei sau lista de posturi Internet. Sus și jos reglează volumul. Tastele 4 și 6 schimbă postul la radio sau poziția în piesă la Muzică.");
         }
         if (page.contains("Music") || page.contains("Media") || page.contains("Lyrics")) {
             return HelpActivity.TEXT[4] + "\n\n" + L.t("În player, # deschide biblioteca.");

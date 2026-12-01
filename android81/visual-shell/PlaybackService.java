@@ -12,6 +12,11 @@ import android.graphics.*;import android.media.session.*;import java.util.*;impo
 public final class PlaybackService extends Service implements AudioManager.OnAudioFocusChangeListener {
     private static final String ACTION_ENQUEUE="ro.leo.visual.QUEUE_MUSIC";
     static final String EXTRA_RADIO="internet_radio";
+    static void playRadio(Context context, RadioCatalog.Station station) {
+        context.startForegroundService(new Intent(context, PlaybackService.class)
+                .setData(Uri.parse(station.url)).putExtra("title", station.name)
+                .putExtra(EXTRA_RADIO, true));
+    }
     static PlaybackService instance;static String state=L.t("Oprit"),title="";
     final MusicQueue queue=new MusicQueue();
     private MediaSession mediaSession;private Bitmap cover;private String artist="";

@@ -22,7 +22,7 @@ final class MediaPanel {
         float[] spectrum;
         Bitmap cover;
         int position, duration, volume, volumeMax;
-        boolean playing, radio, showSources;
+        boolean playing, radio;
         boolean internet, canStop, bodyOnly;
         String stationMark;
         int stationColor;
@@ -85,16 +85,11 @@ final class MediaPanel {
         if (s.internet || s.bodyOnly) c.translate(0, -40);
         c.drawColor(palette.background);
         if (!s.internet && !s.bodyOnly) UiChrome.header(c, s.heading, palette, paint,labels.scale());
-        if (s.showSources) {
-            source(c, L.t("MUZICĂ"), 12, !s.radio, palette);
-            source(c, "RADIO FM", 124, s.radio, palette);
-        } else {
-            text(c, s.spectrumLabel, 13, 59, 10, palette.accent, 110);
-            if (s.spectrum != null) for (int i = 0; i < s.spectrum.length; i++) {
-                float x = 130 + i * 8;
-                box(c, x, 61 - 16 * s.spectrum[i], x + 5, 63,
-                    s.spectrum[i] > 0 ? palette.accent : palette.selection);
-            }
+        text(c, s.spectrumLabel, 13, 59, 10, palette.accent, 110);
+        if (s.spectrum != null) for (int i = 0; i < s.spectrum.length; i++) {
+            float x = 130 + i * 8;
+            box(c, x, 61 - 16 * s.spectrum[i], x + 5, 63,
+                s.spectrum[i] > 0 ? palette.accent : palette.selection);
         }
         box(c, 12, 73, 228, 158, palette.card);
         drawArtwork(c, palette, s);
@@ -155,11 +150,6 @@ final class MediaPanel {
                          boolean primary, int size) {
         box(c, left, 242, left + width, 271, primary ? palette.selection : palette.card);
         text(c, label, left + 5, 261, size, primary ? palette.ink : Color.WHITE, width - 10);
-    }
-
-    private void source(Canvas c, String label, int x, boolean selected, Appearance.Palette palette) {
-        box(c, x, 43, x + 104, 65, selected ? palette.selection : palette.card);
-        text(c, label, x + 11, 58, 12, selected ? palette.ink : Color.WHITE, 84);
     }
 
     private void drawArtwork(Canvas c, Appearance.Palette palette, State s) {

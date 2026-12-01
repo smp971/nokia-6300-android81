@@ -7,7 +7,6 @@ import android.content.IntentFilter;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.media.AudioManager;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.text.InputType;
@@ -22,6 +21,7 @@ import java.util.List;
 import ro.leo.i18n.L;
 
 public final class StreamRadioActivity extends PocketActivity {
+    static final String EXTRA_DIRECTORY = "radio_directory";
     private List<RadioCatalog.Station> library = new ArrayList<>();
     private String country = "", genre = "", query = "";
     private boolean personalOnly;
@@ -47,6 +47,7 @@ public final class StreamRadioActivity extends PocketActivity {
     };
 
     @Override protected void onCreate(Bundle state) {
+        listRequested = getIntent().getBooleanExtra(EXTRA_DIRECTORY, false);
         if (state != null) {
             selected = state.getInt("station", -1);
             listRequested = state.getBoolean("directory");
@@ -241,9 +242,7 @@ public final class StreamRadioActivity extends PocketActivity {
     private void startStation(RadioCatalog.Station station) {
         requested = station.url;
         connecting = true;
-        startForegroundService(new Intent(this, PlaybackService.class)
-                .setData(Uri.parse(station.url)).putExtra("title", station.name)
-                .putExtra(PlaybackService.EXTRA_RADIO, true));
+        PlaybackService.playRadio(this, station);
         updatePlaybackUi();
     }
 
