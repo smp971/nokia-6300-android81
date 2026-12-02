@@ -7,12 +7,14 @@
 <p align="center">
   <b>Nokia 6300 4G · TA-1286</b><br>
   <code>AOSP 8.1 / API 27</code> · <code>240 × 320</code> · <code>ARMv7</code> · <code>0.14.0-dev</code><br>
-  <sub>Development snapshot · 27 November 2026</sub>
+  <sub>Device walkthrough · 2–3 December 2026</sub>
 </p>
 
 <p align="center">
   <a href="#screenshots">Screenshots</a> ·
   <a href="#what-works">Working features</a> ·
+  <a href="android81/UI-AUDIT-2026-12-02.md">Interface audit</a> ·
+  <a href="#android-apk-trials">Android APK trials</a> ·
   <a href="#known-issues">Known issues</a> ·
   <a href="#installation-and-recovery">Install / downloads</a> ·
   <a href="#changelog">Changelog</a> ·
@@ -41,32 +43,23 @@ feature-phone character; the apps use native Android views and Canvas.
 
 ## On the actual phone
 
-**The original 24-screen showcase was captured on the TA-1286 on 23 November;
-Messages was refreshed on 24 November and launcher folders on 25 November.** Select an image for its
-original 240 × 320 version. The following are rendered by the installed app on
-the phone, with Romanian UI selected. English UI is also available.
-Weather, unread counts, SMS/call examples and the music player use
-local demonstrations. Radio is shown idle; Terminal executes a real local
-`uname -m`; the graphical browser loads an app-owned loopback page.
+**Captured on 2–3 December 2026** on the Nokia 6300 4G TA-1286, using the
+English build from [`ec14c41`](https://github.com/smp971/nokia-6300-android81/commit/ec14c41) and the [Romanian build record](android81/UI-AUDIT-2026-12-02.md#build-and-capture-record).
+Select a capture for its original 240 × 320 image. The main gallery uses English. [Romanian captures](android81/screenshots/ui-audit-2026-12-02/ro)
+Weather, unread counts, messages and the incoming call use local fixtures.
+The music player has a silent preview. Radio and the recorder are idle.
 
-| Home dashboard | App launcher | Settings |
+| Home dashboard | Launcher | Settings |
 | :---: | :---: | :---: |
-| <a href="android81/screenshots/showcase-2026-11-23/home.png"><img src="android81/screenshots/showcase-2026-11-23/home.png" width="180" alt="Home with SIM status, large clock, compact weather, unread counts and Gaia shortcuts"></a> | <a href="android81/screenshots/launcher-folders-2026-11-25/menu-tools.png"><img src="android81/screenshots/launcher-folders-2026-11-25/menu-tools.png" width="180" alt="Colorful keypad launcher with five folders and focused-entry subtitle"></a> | <a href="android81/screenshots/showcase-2026-11-23/settings.png"><img src="android81/screenshots/showcase-2026-11-23/settings.png" width="180" alt="Tabbed native Settings with readable rows and physical softkey actions"></a> |
+| <a href="android81/screenshots/ui-audit-2026-12-02/home-0.png"><img src="android81/screenshots/ui-audit-2026-12-02/home-0.png" width="220" alt="KeyShell Home with dual SIM rows, clock, weather and shortcut tiles"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/apps.png"><img src="android81/screenshots/ui-audit-2026-12-02/apps.png" width="220" alt="KeyShell app grid with a focused tile and label"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/settings.png"><img src="android81/screenshots/ui-audit-2026-12-02/settings.png" width="220" alt="KeyShell Settings with large native tabs"></a> |
 
-| Digital standby | Audio player · demo | Internet radio · idle |
+| Digital standby | Quick controls | Internet radio catalog |
 | :---: | :---: | :---: |
-| <a href="android81/screenshots/showcase-2026-11-23/standby.png"><img src="android81/screenshots/showcase-2026-11-23/standby.png" width="180" alt="Digital standby with the shared SIM artwork, cached weather and unread counts"></a> | <a href="android81/screenshots/showcase-2026-11-23/music-demo.png"><img src="android81/screenshots/showcase-2026-11-23/music-demo.png" width="180" alt="Built-in silent music-player demonstration with artwork and transport controls"></a> | <a href="android81/screenshots/showcase-2026-11-23/internet-radio-idle.png"><img src="android81/screenshots/showcase-2026-11-23/internet-radio-idle.png" width="180" alt="Dedicated Internet radio player showing a public preset without starting playback"></a> |
+| <a href="android81/screenshots/ui-audit-2026-12-02/standby-0.png"><img src="android81/screenshots/ui-audit-2026-12-02/standby-0.png" width="220" alt="Digital standby with time, weather and unlock softkey"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/quick-settings.png"><img src="android81/screenshots/ui-audit-2026-12-02/quick-settings.png" width="220" alt="Quick Settings with five controls and brightness and media sliders"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/radio-directory.png"><img src="android81/screenshots/ui-audit-2026-12-02/radio-directory.png" width="220" alt="Internet radio catalog with station names and categories"></a> |
 
-**27 November · [modern quick controls](android81/QUICK-SETTINGS.md):** five
-Gaia icon tiles, brightness/media sliders, live Android state, keypad control and
-shared themes. Verified on the Nokia with 90 targeted checks.
-
-[Held Home keys and USSD](android81/HOME-KEYS-USSD.md) add the agreed hold map
-and SIM-specific service-code preparation (56 device checks; carrier reply trials
-remain separate). [Native Android notification contrast](android81/NATIVE-NOTIFICATION-CONTRAST.md)
-restores readable standard cards, with nine native keypad integration checks.
-
-<a href="android81/screenshots/quick-settings-2026-11-27/quick-settings-live.png"><img src="android81/screenshots/quick-settings-2026-11-27/quick-settings-live.png" width="200" alt="Native Quick settings with Wi-Fi, Bluetooth, location, hotspot and profile tiles above brightness and media sliders"></a>
+| Now Playing · Music | Now Playing · Internet | Now Playing · FM |
+| :---: | :---: | :---: |
+| <a href="android81/screenshots/ui-audit-2026-12-02/now-playing-music.png"><img src="android81/screenshots/ui-audit-2026-12-02/now-playing-music.png" width="220" alt="KeyShell Now Playing Music tab when no track is selected"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/now-playing-internet.png"><img src="android81/screenshots/ui-audit-2026-12-02/now-playing-internet.png" width="220" alt="KeyShell Now Playing Internet radio tab with idle spectrum and stations action"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/now-playing-fm.png"><img src="android81/screenshots/ui-audit-2026-12-02/now-playing-fm.png" width="220" alt="KeyShell Now Playing FM tab with frequency, signal and volume"></a> |
 
 <details>
 <summary><b>Open the full gallery — communication, web, tools and appearance</b></summary>
@@ -75,35 +68,48 @@ restores readable standard cards, with nine native keypad integration checks.
 
 | SMS · local demo | Call screen · local demo | Dedicated global Menu |
 | :---: | :---: | :---: |
-| <a href="android81/screenshots/messages-ui-2026-11-24/conversations.png"><img src="android81/screenshots/messages-ui-2026-11-24/conversations.png" width="170" alt="Modern Messages tabs and conversation cards using synthetic messages; no SMS sent"></a> | <a href="android81/screenshots/showcase-2026-11-23/call-demo.png"><img src="android81/screenshots/showcase-2026-11-23/call-demo.png" width="170" alt="Built-in incoming-call demonstration without a Telecom call"></a> | <a href="android81/screenshots/showcase-2026-11-23/global-menu.png"><img src="android81/screenshots/showcase-2026-11-23/global-menu.png" width="170" alt="Global menu opened through the Nokia's physical dedicated Menu key"></a> |
+| <a href="android81/screenshots/ui-audit-2026-12-02/messages-demo.png"><img src="android81/screenshots/ui-audit-2026-12-02/messages-demo.png" width="220" alt="Modern Messages tabs and conversation cards using synthetic messages; no SMS sent"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/call-demo.png"><img src="android81/screenshots/ui-audit-2026-12-02/call-demo.png" width="220" alt="Built-in incoming-call demonstration without a Telecom call"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/global-menu.png"><img src="android81/screenshots/ui-audit-2026-12-02/global-menu.png" width="220" alt="Global menu opened through the Nokia's physical dedicated Menu key"></a> |
 
 ### Web and daily tools
 
 | Browser hub | Graphical page · local | Terminal · real command |
 | :---: | :---: | :---: |
-| <a href="android81/screenshots/showcase-2026-11-23/browser-hub.png"><img src="android81/screenshots/showcase-2026-11-23/browser-hub.png" width="170" alt="Browser hub with graphical browsing, text mode, bookmarks and optional Opera Mini"></a> | <a href="android81/screenshots/showcase-2026-11-23/browser-local.png"><img src="android81/screenshots/showcase-2026-11-23/browser-local.png" width="170" alt="Software-rendered graphical browser with visible keypad cursor and a loopback HTML page"></a> | <a href="android81/screenshots/showcase-2026-11-23/terminal.png"><img src="android81/screenshots/showcase-2026-11-23/terminal.png" width="170" alt="Native terminal displaying the actual ARM architecture returned by uname -m"></a> |
+| <a href="android81/screenshots/ui-audit-2026-12-02/browser-hub.png"><img src="android81/screenshots/ui-audit-2026-12-02/browser-hub.png" width="220" alt="Browser hub with graphical browsing, text mode, bookmarks and optional Opera Mini"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/browser-local.png"><img src="android81/screenshots/ui-audit-2026-12-02/browser-local.png" width="220" alt="Software-rendered graphical browser with visible keypad cursor and a loopback HTML page"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/terminal.png"><img src="android81/screenshots/ui-audit-2026-12-02/terminal.png" width="220" alt="Native terminal displaying the actual ARM architecture returned by uname -m"></a> |
 
 | Files · owned fixture | Gallery · Gaia samples | Recorder · idle |
 | :---: | :---: | :---: |
-| <a href="android81/screenshots/showcase-2026-11-23/files-fixture.png"><img src="android81/screenshots/showcase-2026-11-23/files-fixture.png" width="170" alt="File browser showing only the capture tool's own directories and text file"></a> | <a href="android81/screenshots/showcase-2026-11-23/gallery-fixture.png"><img src="android81/screenshots/showcase-2026-11-23/gallery-fixture.png" width="170" alt="Four-thumbnail gallery using the bundled Gaia illustrations"></a> | <a href="android81/screenshots/showcase-2026-11-23/recorder-idle.png"><img src="android81/screenshots/showcase-2026-11-23/recorder-idle.png" width="170" alt="Idle voice-recorder screen; no recording made for these captures"></a> |
+| <a href="android81/screenshots/ui-audit-2026-12-02/files-fixture.png"><img src="android81/screenshots/ui-audit-2026-12-02/files-fixture.png" width="220" alt="File browser showing only the capture tool's own directories and text file"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/gallery-fixture.png"><img src="android81/screenshots/ui-audit-2026-12-02/gallery-fixture.png" width="220" alt="Four-thumbnail gallery using the bundled Gaia illustrations"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/recorder-idle.png"><img src="android81/screenshots/ui-audit-2026-12-02/recorder-idle.png" width="220" alt="Idle voice-recorder screen; no recording made for these captures"></a> |
 
 | Clock | Calculator | Seven-day weather · fixture |
 | :---: | :---: | :---: |
-| <a href="android81/screenshots/showcase-2026-11-23/clock.png"><img src="android81/screenshots/showcase-2026-11-23/clock.png" width="170" alt="Clock with shared native header, keypad tabs and softkeys"></a> | <a href="android81/screenshots/showcase-2026-11-23/calculator.png"><img src="android81/screenshots/showcase-2026-11-23/calculator.png" width="170" alt="Calculator evaluating 128 plus 64 locally"></a> | <a href="android81/screenshots/showcase-2026-11-23/weather-week.png"><img src="android81/screenshots/showcase-2026-11-23/weather-week.png" width="170" alt="Seven-day forecast rendered from the local capture fixture"></a> |
+| <a href="android81/screenshots/ui-audit-2026-12-02/clock.png"><img src="android81/screenshots/ui-audit-2026-12-02/clock.png" width="220" alt="Clock with shared native header, keypad tabs and softkeys"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/calculator.png"><img src="android81/screenshots/ui-audit-2026-12-02/calculator.png" width="220" alt="Calculator evaluating 128 plus 64 locally"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/weather-week.png"><img src="android81/screenshots/ui-audit-2026-12-02/weather-week.png" width="220" alt="Seven-day forecast rendered from the local capture fixture"></a> |
+
+### Dedicated audio players
+
+| Music player · silent preview | Internet radio · idle | MiXplorer · local text file |
+| :---: | :---: | :---: |
+| <a href="android81/screenshots/ui-audit-2026-12-02/music-demo.png"><img src="android81/screenshots/ui-audit-2026-12-02/music-demo.png" width="220" alt="Music player with artwork and transport controls in a silent fixture"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/internet-radio-idle.png"><img src="android81/screenshots/ui-audit-2026-12-02/internet-radio-idle.png" width="220" alt="Internet radio player with station card, volume and spectrum area"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/mixplorer-editor.png"><img src="android81/screenshots/ui-audit-2026-12-02/mixplorer-editor.png" width="220" alt="MiXplorer Code Editor showing the contents of the local test file"></a> |
+
+### Navigation and setup
+
+| WhatsApp registration form | Radio options | English / Romanian selector |
+| :---: | :---: | :---: |
+| <a href="android81/screenshots/ui-audit-2026-12-02/whatsapp-number-form.png"><img src="android81/screenshots/ui-audit-2026-12-02/whatsapp-number-form.png" width="220" alt="WhatsApp phone registration form with no number entered"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/radio-options.png"><img src="android81/screenshots/ui-audit-2026-12-02/radio-options.png" width="220" alt="The Internet radio Options menu with Stations and no Library entry"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/language-picker.png"><img src="android81/screenshots/ui-audit-2026-12-02/language-picker.png" width="220" alt="The English and Romanian shell language selector"></a> |
 
 ### One style choice for Home and standby
 
 | Minimal Home | High-contrast Home | Home configuration |
 | :---: | :---: | :---: |
-| <a href="android81/screenshots/showcase-2026-11-23/home-minimal.png"><img src="android81/screenshots/showcase-2026-11-23/home-minimal.png" width="170" alt="Minimal Home without wallpaper or heavy card fills"></a> | <a href="android81/screenshots/showcase-2026-11-23/home-contrast.png"><img src="android81/screenshots/showcase-2026-11-23/home-contrast.png" width="170" alt="High-contrast Home with stronger lettering and yellow focus accents"></a> | <a href="android81/screenshots/showcase-2026-11-23/home-settings.png"><img src="android81/screenshots/showcase-2026-11-23/home-settings.png" width="170" alt="Home layout, automatic cards and shared Home/standby preset entry"></a> |
+| <a href="android81/screenshots/ui-audit-2026-12-02/home-1.png"><img src="android81/screenshots/ui-audit-2026-12-02/home-1.png" width="220" alt="Minimal Home without wallpaper or heavy card fills"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/home-2.png"><img src="android81/screenshots/ui-audit-2026-12-02/home-2.png" width="220" alt="High-contrast Home with stronger lettering and yellow focus accents"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/home-settings.png"><img src="android81/screenshots/ui-audit-2026-12-02/home-settings.png" width="220" alt="Home layout, automatic cards and shared Home/standby preset entry"></a> |
 
 | Minimal standby | High-contrast standby | Current weather · fixture |
 | :---: | :---: | :---: |
-| <a href="android81/screenshots/showcase-2026-11-23/standby-minimal.png"><img src="android81/screenshots/showcase-2026-11-23/standby-minimal.png" width="170" alt="Minimal standby with a plain theme background"></a> | <a href="android81/screenshots/showcase-2026-11-23/standby-contrast.png"><img src="android81/screenshots/showcase-2026-11-23/standby-contrast.png" width="170" alt="High-contrast standby sharing the Home preset"></a> | <a href="android81/screenshots/showcase-2026-11-23/weather-current.png"><img src="android81/screenshots/showcase-2026-11-23/weather-current.png" width="170" alt="Current-weather details from the local demonstration forecast"></a> |
+| <a href="android81/screenshots/ui-audit-2026-12-02/standby-1.png"><img src="android81/screenshots/ui-audit-2026-12-02/standby-1.png" width="220" alt="Minimal standby with a plain theme background"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/standby-2.png"><img src="android81/screenshots/ui-audit-2026-12-02/standby-2.png" width="220" alt="High-contrast standby sharing the Home preset"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/weather-current.png"><img src="android81/screenshots/ui-audit-2026-12-02/weather-current.png" width="220" alt="Current-weather details from the local demonstration forecast"></a> |
 
 </details>
 
-[Capture method and evidence](android81/SHOWCASE-2026-11-23.md) ·
+[Full interface audit and capture evidence](android81/UI-AUDIT-2026-12-02.md) ·
+[23 November gallery](android81/SHOWCASE-2026-11-23.md) ·
 [Home/standby details](android81/HOME-STANDBY-UI.md) ·
 [Earlier device atlas](archive/screenshots/atlas-2026-11-13/README.md)
 
@@ -118,9 +124,8 @@ restores readable standard cards, with nine native keypad integration checks.
 | **Appearance** | 18 palettes, per-app themes, Gaia icons/wallpapers, adjustable text and three shared Home/standby presets |
 | **Delivery** | Source, signed app builders, versioned app bundles, recovery/ROM packaging and dated hardware reports |
 
-The 23 November screenshot snapshot is based on [`3425f78`](https://github.com/smp971/nokia-6300-android81/commit/3425f7871c5d9295bcf616b854372bdce8abd750).
-The [capture report](android81/SHOWCASE-2026-11-23.md) identifies the exact APK and
-which scenes use demonstration data.
+The [December audit](android81/UI-AUDIT-2026-12-02.md) maps all 50 destinations to
+their keypad routes, device evidence and remaining work.
 
 <a id="ce-poți-face-deja"></a>
 <a id="tabelul-funcțiilor"></a>
@@ -129,8 +134,8 @@ which scenes use demonstration data.
 
 **Evidence matters:** **Device** refers to a recorded handset check; **Local**
 uses an owned fixture or demonstration; **Partial** identifies an incomplete
-hardware or compatibility area. The capture session is a UI record, not a new
-carrier, audio or endurance test. Linked reports preserve dates and limits.
+hardware or compatibility area. The capture session covers UI routes and presentation. Linked reports identify
+when carrier, audio and endurance trials took place.
 
 The [24 November integration update](android81/KEYSHELL-NETWORK-SIP.md) adds real-state
 VoLTE/Internet badges, a separate keypad-operated Android KaiSIP port, and
@@ -195,7 +200,7 @@ still needs a listening result.
 | **Settings and notifications** | Six Settings tabs, native lists/forms/dialogs, app permissions, quick controls, Android notifications and a dedicated global menu | **Device:** keypad routes and selected Android screens/dialogs. Individual third-party app behavior varies. [Android integration](android81/ANDROID-KEYPAD-NAVIGATION.md) |
 | **Physical text input** | Multi-tap, Romanian diacritics, Romanian T9, candidate selection, private personal dictionary and optional learned ranking | **Device + host:** editor/word fixtures and physical typing history. English UI is available; English T9 remains open. [IME](android81/KEYPAD-IME.md) · [T9 follow-up](android81/LEO-DAILY-REFINEMENTS.md) |
 | **Phone, contacts and SMS** | Native dial/in-call UI, physical answer/end, contact tools, favorites, SMS conversation/editor, drafts, search and SIM markers | **Earlier Device + current Local UI:** recorded real incoming-call/audio and SMS trials; no calls/SMS in the current showcase. MMS remains absent. [Calling](android81/CALL-KEYPAD.md) · [Function inventory](android81/LEO-SHELL-AUDIT.md) |
-| **Music and Internet radio** | Media library, artwork, queue/playlists, Now Playing tabs for Music/Internet/FM, dedicated Internet radio player, 100 bundled stations with country/genre filters, live spectrum and station management in WebUI | **Earlier Device + Local UI:** MP3/AAC stream trials and media fixtures. Current music is a silent demo and radio is idle. [Player source](android81/visual-shell/StreamRadioActivity.java) · [Pocket apps](android81/POCKET-APPS.md) |
+| **Music and Internet radio** | Media library, artwork, queue/playlists, Now Playing tabs for Music/Internet/FM, dedicated Internet radio player, 100 bundled stations with country/genre filters, live spectrum and station management in WebUI | **Current Device + earlier playback:** tab, Options and catalog checks on 2 December; earlier MP3/AAC stream trials. [Player source](android81/visual-shell/StreamRadioActivity.java) · [Pocket apps](android81/POCKET-APPS.md) |
 | **FM and recorder** | Keypad tuner, seek/presets/RDS, speaker/headset controls; recorder with saved clips and quality choices | **Earlier Device + current idle UI:** FM/audio and recording checks are separate from the screenshot session. [FM](android81/FM-INVESTIGATION.md) · [Daily apps](android81/DAILY-UI-POLISH.md) |
 | **Web browser** | Software-rendered WebView, visible D-pad cursor, scrolling, native address/search, text-field focus, bookmarks/history and last-page continuation | **Device + Local:** HTTP/DOM/editor tests; current local HTML capture. Old WebView limits modern-site compatibility. [Browser](android81/KEYSHELL-WEB-BROWSER.md) · [Daily use](android81/BROWSER-DAILY-USE.md) |
 | **Files, gallery and reader** | Internal/microSD browsing, file actions, ZIP tools, four-thumbnail gallery, viewer and TXT/Markdown/EPUB/PDF reading | **Device + Local:** owned file/image/archive fixtures; large/corrupt media and card-removal coverage still need expansion. [Pocket suite](android81/POCKET-APPS.md) · [Daily UI](android81/DAILY-UI-POLISH.md) |
@@ -204,6 +209,21 @@ still needs a listening result.
 | **Java ME and games** | Native games, launcher/JAR handoff to **J2ME Loader**, physical left/right softkeys with separate Menu and Back | **Device checked:** owned MIDlet receives `-6` / `-7`; individual games still need testing. [Keys and evidence](android81/POWER-WAKE-J2ME.md#physical-keys-in-j2me-loader) |
 | **Backup and app updates** | Selective settings/app-data archives, validated schemas, interrupted-restore recovery, signed update/rollback workflow and update-journal recovery | **Local:** isolated round trips and interruption fixtures; archive versions and firmware packages remain distinct. [App bundles](android81/RELEASE-APPS.md) · [Reliability work](android81/SHELL-SIX-OPTIMIZATIONS.md) |
 | **More built-in tools** | News/podcasts, dictionary/study, expenses, metronome, QR codes and contextual help | **Mixed:** local parser/storage/QR fixtures and source wiring; external providers and long sessions require their own tests. [Pocket apps](android81/POCKET-APPS.md) |
+
+### Android APK trials
+
+Both publisher-supplied APKs installed on the ARMv7 Nokia and opened on Android
+8.1. Launch them from **Applications → Android apps**. WhatsApp has a tall
+onboarding screen. **Menu → Keypad mouse**, then **`*`** for scroll mode,
+reveals the bottom controls. MiXplorer Beta opened local storage with root
+access disabled and read an audit-owned text file in Code Editor.
+
+| WhatsApp · keypad mouse | MiXplorer · test folder |
+| :---: | :---: |
+| <a href="android81/screenshots/ui-audit-2026-12-02/whatsapp-keypad-mouse.png"><img src="android81/screenshots/ui-audit-2026-12-02/whatsapp-keypad-mouse.png" width="220" alt="WhatsApp welcome screen scrolled down using the KeyShell keypad mouse"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/mixplorer-files.png"><img src="android81/screenshots/ui-audit-2026-12-02/mixplorer-files.png" width="220" alt="MiXplorer showing the audit’s local text file on the Nokia"></a> |
+
+See the [APK trials](android81/UI-AUDIT-2026-12-02.md#apk-trials) for versions,
+input behavior and account or storage coverage.
 
 ### Android and hardware integration
 
@@ -259,7 +279,8 @@ the original package identity, signer and installation decisions.
 | Home | **OK** with no focus | Open Applications |
 | Home | **Left / Right** | Focus a shortcut, compact weather or a contextual card |
 | Home | **Up / Down** | Quick Settings / notifications |
-| Home | **0 / 1** | Current Media / local search |
+| Home | **Hold 0 / 1** | Now Playing / local search |
+| Home | **Tap a digit** | Open the dialer with that digit |
 | Home | **\* / #** | Switch / open the current card |
 | Apps | **D-pad / OK** | Select / launch; left softkey opens Options |
 | Apps | **\* / #** | Previous / next page |
@@ -267,9 +288,12 @@ the original package identity, signer and installation decisions.
 | Pointer | **D-pad / OK / #** | Move / click / leave pointer mode |
 | Graphical browser | **D-pad / OK** | Move cursor / click; scroll at screen edges |
 | Browser, outside an editor | **\* / #** | Scroll mode / cursor mode |
+| Now Playing | **← / →** or **\*** | Switch Music / Internet / FM while audio continues; Library is on Music |
+| Now Playing | **#** | Open the selected player or the Internet-radio directory |
 | Internet radio | **4 / 5 / 6** | Previous preset / play-stop / next preset |
-| Standby | **Left softkey, then \*** | Complete both presses within three seconds to unlock |
+| Standby | **Left softkey or OK, then \*** | Complete both presses within three seconds to unlock |
 
+Change the shell language from **Settings → Appearance → Personalization → Text and language → Language / Limbă**.
 The two softkey actions are visible at the bottom. Detailed instructions live
 under each page's **Info / Help**. Presets are available from **Apps → Options →
 Personalization → Home and standby**. [Full Home guide](android81/LEO-HOME.md)
@@ -288,6 +312,7 @@ Personalization → Home and standby**. [Full Home guide](android81/LEO-HOME.md)
 | **18–19 November · web and daily UI** | Native graphical browser, D-pad cursor, delayed web-editor focus, shared browser records, consistent files/gallery/player and keypad actions | [Browser](android81/KEYSHELL-WEB-BROWSER.md), [daily UI](android81/DAILY-UI-POLISH.md), [browser follow-up](android81/BROWSER-DAILY-USE.md) |
 | **21 November · reliability** | Full text scaling on remaining pages, stable focus, incremental Quick Settings, idle work/cache handling, interrupted-update recovery and native installer artifact fix | [Six refinements](android81/SHELL-SIX-OPTIMIZATIONS.md), [installer](android81/PACKAGEINSTALLER-RENDERING.md) |
 | **23 November · Home and standby** | Balanced dashboard, separate weather, explicit notification counters, shared standby styling, clearer softkeys and three presentation presets | [Implementation and validation](android81/HOME-STANDBY-UI.md) |
+| **27 November–2 December · controls, radio and APK trials** | Faster WebUI remote, a corrected brightness slider, 100 bundled Internet stations, live spectrum and three Now Playing tabs | [December audit](android81/UI-AUDIT-2026-12-02.md) |
 
 <a id="auditul-proiectului"></a>
 
@@ -295,32 +320,51 @@ Personalization → Home and standby**. [Full Home guide](android81/LEO-HOME.md)
 
 | Check | Result and scope |
 | --- | --- |
-| **Current shell APK** | `57e19fb585ce053c1430c858a4fb23342187fc9cfd7f20a1378110674cc6bf70` — installed data update on the reference Nokia |
-| **Home / standby** | **700 checks passed** on that APK: themes/text sizes, layout separation, weather entry, hidden-element focus, preset selection, persistence and staged unlocking |
-| **Existing daily UI** | **188 checks passed** on the same APK, including private Home entry, file/gallery/media/browser presentation, key release handling and screen ticker behavior |
-| **Host suite** | **96 tests passed** for this documentation/tooling revision; includes seven new checks for the current catalog inventory parser |
-| **Physical keys** | Five hardware navigation routes plus preset-picker open/cancel recorded for the installed shell; the new global-menu capture also uses the actual Menu scan code |
-| **Fresh gallery** | **23 fixture-captured scenes + one physical-menu capture**; no calls, SMS, audio recording, stream playback or external webpage requests |
-| **Build / APK audit** | 291 production Java sources compiled in the app validation; 431 external dependency classes retained, 2,252 total classes, unchanged manifest/signer and no duplicates |
+| **Current shell APK** | `fbd4c88728151cccb1c55bb7d29a8f8cd14390ea38d0baf672ca5af3470b312c` · signed data update installed on the reference Nokia on 3 December |
+| **Source inventory** | 50 fixed catalog entries, 36 launcher destinations and 14 contextual or Settings-only routes. The manifest declares 111 activities and one alias. |
+| **Current UI** | New gallery from the actual Nokia and source-specific Now Playing controls checked. [Audit and evidence](android81/UI-AUDIT-2026-12-02.md) |
+| **APK integrity** | All 431 earlier external dependency classes retained, 2,364 total classes, zero duplicate definitions. Home, accessibility, notifications listener and IME checked after replacement. |
+| **Earlier validation** | 700 Home/standby checks and 188 daily UI checks on the dated November build. [November evidence](android81/SHOWCASE-2026-11-23.md) |
 
-Earlier USB-connected resource samples reported roughly **23.6 MiB combined
-shell + IME PSS** at Home. That is a dated measurement of the preceding APK,
-not a current whole-system RAM or battery-life figure. The project now stops
-display-driven work while inactive, bounds image caches and handles memory trim.
-[Measurement conditions and limits](android81/SHELL-SIX-OPTIMIZATIONS.md#resource-snapshots)
-
-The current screenshot task changes documentation and capture tooling. The
-installed Android port and shell APK remain the tested snapshot above.
+The installed APK is a newer app update on the existing Android port. Each
+downloadable firmware kit retains its own validation date.
 
 <a id="installation-and-recovery"></a>
 
 ## Downloads, installation and recovery
 
+### QFIL → Leo Recovery → choose internal or microSD
+
+Download the two pinned ROM ZIPs, standalone Boot/System images and checksums from
+the [public installation release](https://github.com/smp971/nokia-6300-android81/releases/tag/leo-dual-install-20261203).
+Use the matched **Nokia 6300 4G TA-1286** package. The QFIL kit writes
+Leo Recovery to p33. Then place the Android + KeyShell or KaiOS ZIP in
+`LeoRecovery/packages/` on microSD. Recovery verifies approved archive and
+image hashes. Internal installation writes to eMMC. A microSD profile has its
+own System, Data and Cache, and a normal restart returns to the internal OS.
+
+| Run mode | What happens |
+| --- | --- |
+| **Android + KeyShell on eMMC** | The clean ZIP writes System, empty Data and Boot. Back up personal files first. |
+| **KaiOS on eMMC** | The stock restore ZIP writes its original System and Boot. Reset internal Data and Cache before booting KaiOS. |
+| **Android or KaiOS on microSD** | Stage the corresponding `LeoAndroid/` or `LeoKaiOS/` profile and choose a one-time SD boot. Swap the complete approved profile or card to switch copies. |
+
+| Leo Recovery menu · earlier hardware | Verified write screen · earlier hardware |
+| :---: | :---: |
+| <img src="android81/screenshots/leo-recovery-02-sd-menu.png" width="220" alt="Leo Recovery keypad menu showing SD boot options"> | <img src="android81/screenshots/leo-recovery-install-complete.png" width="220" alt="Leo Recovery reporting completed verified installation writes"> |
+
+The one-menu **Install to eMMC / Prepare on microSD** choice is a
+new recovery source change. The existing downloadable Unified Recovery has
+separate **Install** and **Boot and power** menus. The new QFIL pairing
+passed PC checks. The combined QFIL flash and new destination menu still
+need their own hardware validation. [Fast installation and boot guide](android81/QUICK-INSTALL.md)
+· [Recovery details](android81/LEO-RECOVERY.md)
+
 | Starting point | Route | Status |
 | --- | --- | --- |
 | **Already on a compatible Android port** | Build signed KeyShell/Keypad APKs and use the app-update workflow | Current source and installed shell verified. [App bundles](android81/RELEASE-APPS.md) |
 | **Rooted KaiOS on the exact TA-1286 reference device** | Follow the recovery-entry, backup, clean-install and post-install procedure | Exact dated packages have hardware evidence. Internal clean installation erases userdata. [Install / stock return](android81/FLASH-FROM-STOCK.md) |
-| **Firmware/recovery artifacts** | Use the package index, checksums and the guide matching the specific archive | October release and later private November kits; access requirements are marked. [Package index](android81/GITHUB-PACKAGES.md) · [Releases](https://github.com/smp971/nokia-6300-android81/releases) |
+| **Firmware/recovery artifacts** | Use the package index, checksums and the guide matching the specific archive | Public December release and earlier dated packages. Some historical November kits require access. [Package index](android81/GITHUB-PACKAGES.md) · [Releases](https://github.com/smp971/nokia-6300-android81/releases) |
 | **microSD profiles** | Use the matching SD storage layout and Leo Recovery | Dated boot evidence; complete SD telephony/data validation remains open. [SD boot](android81/KAIOS-SD.md) · [Recovery](android81/LEO-RECOVERY.md) |
 | **Locked stock / another phone variant** | Device-specific bring-up and recovery work first | No universal unlock, stock-signed OTA or Nokia 8000 installation is validated here |
 

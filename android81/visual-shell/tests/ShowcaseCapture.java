@@ -11,8 +11,10 @@ import android.widget.*;
 import java.io.*;
 import java.lang.reflect.*;
 import java.net.*;
+import java.text.SimpleDateFormat;
 import java.util.*;
 import org.json.*;
+import ro.leo.i18n.L;
 
 /** Reproducible documentation scenes. No carrier traffic, audio playback, recording or external web requests. */
 public final class ShowcaseCapture extends Instrumentation {
@@ -55,8 +57,18 @@ public final class ShowcaseCapture extends Instrumentation {
         prefs("keyguard").edit().putBoolean("locked",false).commit();prefs("setup").edit().putBoolean("complete",true).commit();prefs("browser").edit().clear().commit();
         JSONObject current=new JSONObject().put("temperature_2m",8).put("apparent_temperature",6).put("relative_humidity_2m",61).put("wind_speed_10m",9).put("weather_code",2);
         JSONObject daily=new JSONObject();
+        TimeZone zone=TimeZone.getTimeZone("Europe/Bucharest");
+        SimpleDateFormat isoDate=new SimpleDateFormat("yyyy-MM-dd",Locale.ROOT);
+        isoDate.setTimeZone(zone);
         for(String key:new String[]{"time","temperature_2m_min","temperature_2m_max","precipitation_probability_max","weather_code","sunrise","sunset"}){
-            JSONArray values=new JSONArray();for(int i=0;i<7;i++){String date="2026-11-"+(23+i);values.put(key.equals("time")?date:key.equals("sunrise")?date+"T07:20":key.equals("sunset")?date+"T16:45":key.equals("weather_code")?2:key.equals("temperature_2m_min")?3+i%2:key.equals("temperature_2m_max")?8+i%3:20);}daily.put(key,values);
+            Calendar day=Calendar.getInstance(zone);
+            JSONArray values=new JSONArray();
+            for(int i=0;i<7;i++){
+                String date=isoDate.format(day.getTime());
+                values.put(key.equals("time")?date:key.equals("sunrise")?date+"T07:20":key.equals("sunset")?date+"T16:45":key.equals("weather_code")?2:key.equals("temperature_2m_min")?3+i%2:key.equals("temperature_2m_max")?8+i%3:20);
+                day.add(Calendar.DAY_OF_MONTH,1);
+            }
+            daily.put(key,values);
         }
         prefs("weather").edit().putString("city","București").putString("data",new JSONObject().put("current",current).put("daily",daily).put("timezone","Europe/Bucharest").toString()).putLong("updated",System.currentTimeMillis()-5*60000L).commit();
         fixtures=new File(getTargetContext().getFilesDir(),"documents/Showcase-"+UUID.randomUUID());if(!fixtures.mkdirs())throw new IOException("Owned fixture directory");
@@ -76,13 +88,16 @@ public final class ShowcaseCapture extends Instrumentation {
     }
     private void mainPages()throws Exception{
         open(SettingsActivity.class);ui(new Runnable(){public void run(){set(page,"category",1);call(page,"show");}});shot("settings");close();
+        open(QuickSettingsActivity.class);shot("quick-settings");close();
         open(HomeLayoutActivity.class);shot("home-settings");close();
         open(new Intent(getTargetContext(),ClockActivity.class).putExtra("tab",0));shot("clock");close();
         open(CalculatorActivity.class);ui(new Runnable(){public void run(){set(page,"expression","128+64");call(page,"calculate");((View)get(page,"face")).invalidate();}});shot("calculator");close();
         open(new Intent(getTargetContext(),MessagesActivity.class).putExtra("preview",true));shot("messages-demo");close();
         open(new Intent(getTargetContext(),InCallActivity.class).putExtra("demo",true));shot("call-demo");close();
         open(new Intent(getTargetContext(),MediaActivity.class).putExtra("now",true).putExtra("preview",true));shot("music-demo");close();
+        audioTabs();
         open(StreamRadioActivity.class);ui(new Runnable(){public void run(){set(page,"selected",0);call(page,"showPlayer");}});shot("internet-radio-idle");close();
+        open(new Intent(getTargetContext(),StreamRadioActivity.class).putExtra(StreamRadioActivity.EXTRA_DIRECTORY,true));shot("radio-directory");close();
         open(WeatherActivity.class);shot("weather-current");ui(new Runnable(){public void run(){set(page,"page",1);((View)get(page,"face")).invalidate();}});shot("weather-week");close();
         open(new Intent(getTargetContext(),FilesActivity.class).putExtra("folder",fixtures.getPath()));SystemClock.sleep(700);shot("files-fixture");close();
         gallery();
@@ -90,6 +105,49 @@ public final class ShowcaseCapture extends Instrumentation {
         open(BrowserHubActivity.class);shot("browser-hub");close();
         open(TerminalActivity.class);ui(new Runnable(){public void run(){((EditText)get(page,"command")).setText("uname -m");call(page,"execute");}});SystemClock.sleep(900);shot("terminal");close();
     }
+    private void press(final int key){
+        ui(new Runnable(){public void run(){
+            long when=SystemClock.uptimeMillis();
+            page.dispatchKeyEvent(new KeyEvent(when,when,KeyEvent.ACTION_DOWN,key,0));
+            page.dispatchKeyEvent(new KeyEvent(when,when,KeyEvent.ACTION_UP,key,0));
+        }});
+        waitForIdleSync();
+    }
+
+    private void audioTabs()throws Exception{
+        open(NowPlayingActivity.class);
+        verifyAudioOptions(0,true);
+        shot("now-playing-music");
+        press(KeyEvent.KEYCODE_DPAD_RIGHT);
+        verifyAudioOptions(1,false);
+        shot("now-playing-internet");
+        press(KeyEvent.KEYCODE_DPAD_RIGHT);
+        verifyAudioOptions(2,false);
+        shot("now-playing-fm");
+        press(KeyEvent.KEYCODE_DPAD_LEFT);
+        if(!Integer.valueOf(1).equals(get(page,"source")))throw new IOException("Left did not restore Internet tab");
+        close();
+    }
+
+    private void verifyAudioOptions(int tab,boolean library)throws Exception{
+        if(!Integer.valueOf(tab).equals(get(page,"source")))throw new IOException("Unexpected Now Playing tab");
+        press(KeyEvent.KEYCODE_MENU);
+        final List<String> options=new ArrayList<String>();
+        ui(new Runnable(){public void run(){
+            KeypadDialog menu=KeypadDialog.current();
+            if(menu!=null)Collections.addAll(options,(String[])get(menu,"items"));
+        }});
+        try{
+            if(!options.contains(L.t("Deschide playerul"))||options.contains(L.t("Bibliotecă"))!=library)
+                throw new IOException("Wrong options for Now Playing tab "+tab+": "+options);
+        }finally{
+            ui(new Runnable(){public void run(){
+                KeypadDialog menu=KeypadDialog.current();
+                if(menu!=null)menu.dismiss();
+            }});
+        }
+    }
+
     @SuppressWarnings("unchecked") private void gallery()throws Exception{
         final ArrayList<Uri> samples=new ArrayList<Uri>();String[] assets={"Illus_Peony_Aqua.jpg","Illus_Flow2_Orange.jpg","Illus_Flow2_Sapphire.jpg"};
         for(int i=0;i<4;i++){File image=new File(fixtures,"Gaia-"+(i+1)+".jpg");try(InputStream in=getTargetContext().getAssets().open("wallpapers/gaia/"+assets[i%3]);FileOutputStream out=new FileOutputStream(image)){byte[] data=new byte[8192];int count;while((count=in.read(data))>0)out.write(data,0,count);}samples.add(LeoFileProvider.uri(getTargetContext(),image));}

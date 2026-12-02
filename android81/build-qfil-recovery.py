@@ -53,30 +53,45 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,default=ROOT/'output/qfil-recovery/leo-qfil-recovery-695d-20261028.zip')
     parser.add_argument('--programmer',type=Path,default=ROOT.parent.parent/'nokia-6300-qfil-safe/8k.mbn')
+    parser.add_argument('--gpt',type=Path,default=ROOT.parent/'meta/gpt_main0.bin',
+                        help='Read-only primary GPT backup from the target variant')
+    parser.add_argument('--edition',choices=('legacy','unified'),default='legacy')
+    parser.add_argument('--recovery-image',type=Path,help='Exact approved image for the selected edition')
     args=parser.parse_args()
+    if args.edition=='unified' and (not args.recovery_image or args.output.resolve()==parser.get_default('output').resolve()):
+        parser.error('unified edition requires --recovery-image and a separate --output')
     if args.output.exists():raise ValueError('Output exists; preserve the previous package')
     if sha(args.programmer)!=PROGRAMMER_SHA:raise ValueError('Unknown programmer')
     programmer=args.programmer.read_bytes()
     if programmer[:6]!=b'\x7fELF\x01\x01' or struct.unpack_from('<H',programmer,18)[0]!=40:
         raise ValueError('Expected ARM32 ELF programmer')
-    gpt=ROOT.parent/'meta/gpt_main0.bin';geometry=read_gpt(gpt.read_bytes())
+    gpt=args.gpt;geometry=read_gpt(gpt.read_bytes())
     spec=importlib.util.spec_from_file_location('entry',ROOT/'install-root-recovery.py')
     entry=importlib.util.module_from_spec(spec);spec.loader.exec_module(entry)
-    image=ROOT/'output/leo-recovery/leo-recovery-0.2.img'
-    if image.stat().st_size!=33554432 or sha(image)!=entry.LEO_SHA:raise ValueError('Unknown recovery image')
-    evidence=json.loads((ROOT/'leo-recovery/hardware-validation.json').read_text())
+    image=args.recovery_image or ROOT/'output/leo-recovery/leo-recovery-0.2.img'
+    unified=args.edition=='unified'
+    expected=entry.LEO_UNIFIED_SD_SHA if unified else entry.LEO_SHA
+    if image.stat().st_size!=33554432 or sha(image)!=expected:raise ValueError('Unknown recovery image')
+    record='leo-unified-hardware-validation.json' if unified else 'hardware-validation.json'
+    evidence=json.loads((ROOT/'leo-recovery'/record).read_text())
+    if unified:
+        boot_validated=(evidence.get('recovery_image_sha256')==expected
+                        and evidence.get('android_boot_completed_from_sd') is True)
+    else:
+        boot_validated=(evidence.get('image_sha256')==expected
+                        and evidence.get('direct_boot_validated') is True)
     payload={'leo-recovery.img':image.read_bytes(),'8k.mbn':programmer,
              'rawprogram0.xml':rawprogram(geometry['recovery']),
              'patch0.xml':b'<?xml version="1.0"?>\n<patches/>\n',
              'README.md':(ROOT/'QFIL-RECOVERY.md').read_bytes()}
     manifest={'format':'leo-qfil-recovery-only','schema':1,'serial_reference':'695d',
-              'device':'Nokia 6300 4G TA-1286','sector_bytes':512,
+              'device':'Nokia 6300 4G TA-1286','edition':args.edition,'sector_bytes':512,
               'targets':['recovery'],'geometry':{'recovery':geometry['recovery']},
               'gpt_source_sha256':sha(gpt),'source_commit':subprocess.check_output(
                   ['git','-C',str(ROOT.parent),'rev-parse','HEAD'],text=True).strip(),
               'working_tree_dirty':bool(subprocess.check_output(['git','-C',str(ROOT.parent),'status','--porcelain'])),
               'programmer_edl_acceptance_validated':False,'qfil_flash_validated':False,
-              'recovery_image_boot_validated':evidence.get('image_sha256')==sha(image) and evidence.get('direct_boot_validated') is True,
+              'recovery_image_boot_validated':boot_validated,
               'data_wipe':False,
               'files':{name:{'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()} for name,data in payload.items()}}
     payload['manifest.json']=(json.dumps(manifest,indent=2)+'\n').encode()

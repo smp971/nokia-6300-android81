@@ -447,15 +447,31 @@ void installBundle(const Bundle& bundle) {
     sync();log("Install completed. No automatic reboot.");
     message("Installation complete",bundle.wipe?"All images verified. Select Reboot when ready.":"Stock boot/system verified. Factory reset is still required in Stock tools.");
 }
+void prepareSdFromMenu(bool leoBoot);
+
+void chooseInstallTarget(bool leoBoot) {
+    const auto& bundle=leoBoot?kFresh:kStock;
+    const auto title=leoBoot?"Android + KeyShell":"KaiOS";
+    int choice=0;
+    for(;;) {
+        choice=menu(title,{"Back","Install to eMMC","Prepare on microSD"},
+            {"Return to system selection.",
+             bundle.wipe?"Clean install. Erases internal data.":"Restore boot and system. Then reset data.",
+             "Create a separate SD system. Keeps internal data."},choice);
+        if(choice<1)return;
+        if(choice==1)installBundle(bundle);
+        if(choice==2)prepareSdFromMenu(leoBoot);
+    }
+}
+
 void installFromSD() {
     int choice=0;
     for(;;) {
-        choice=menu("Install from SD",{"Back","Leo","KaiOS","postmarketOS"},
-            {"Return to Install.","Clean install. Erases data.","Restore boot and system.",
+        choice=menu("Install from SD",{"Back","Android + KeyShell","KaiOS","postmarketOS"},
+            {"Return to Install.","Choose eMMC or microSD.","Choose eMMC or microSD.",
              "Installer unavailable."},choice);
         if(choice<1)return;
-        if(choice==1)installBundle(kFresh);
-        if(choice==2)installBundle(kStock);
+        if(choice==1||choice==2)chooseInstallTarget(choice==1);
         if(choice==3)message("Install unavailable",
             "postmarketOS needs a validated bootloader and SD image for this Nokia. "
             "See Boot and power > Boot from SD for the boot check.");
@@ -589,21 +605,13 @@ void requestSdBoot(bool leoBoot) {
     bool removed=mountCard()&&!unlink(path.c_str());sync();
     message("Reboot failed",removed?"Boot request removed. Use root ADB.":"SD request may remain. Normal reboot still starts Leo.");
 }
-void kaiosSD() {
-    int choice=menu("KaiOS from SD",{"Back","Verify SD images","Boot KaiOS once"},
-        {"Return to SD boot.","Check the three images.","Start KaiOS once."});if(choice<1)return;
-    if(!mountCard()||!probeSd(false)){message("KaiOS SD unavailable",error);return;}
-    if(choice==1){message("SD images verified","System, data and cache images found.");return;}
-    requestSdBoot(false);
-}
-
-bool prepareLeoDisk(const std::string& dir,const char* name,uint64_t bytes) {
+bool prepareSdDisk(const std::string& dir,const char* name,uint64_t bytes) {
     const auto templateDir=std::string("/leo-android-root/leo-templates/");
     const auto path=dir+"/"+name+".img";
     const auto hash=readText(templateDir+name+".sha256");
     Fd output(open(path.c_str(),O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600));
     if(output.fd<0||hash.size()!=64)return fail("Cannot create scratch image");
-    progress("Preparing Leo SD",name);
+    progress("Preparing microSD",name);
     const auto archive=templateDir+name+".gz";
     pid_t child=fork();
     if(child==0){if(dup2(output.fd,STDOUT_FILENO)<0)_exit(126);
@@ -612,45 +620,65 @@ bool prepareLeoDisk(const std::string& dir,const char* name,uint64_t bytes) {
     return checkFile(path,bytes,hash);
 }
 
-bool prepareLeoSd() {
-    if(!mountCard()||!powerReady()||getuid()!=0||!leo::correctPhone(readText("/proc/cmdline"))||!noAndroid())return false;
-    if(access("/leo-android-root/init",X_OK))return fail("Leo SD runtime missing in this build");
-    const auto target=std::string(CARD)+"/LeoAndroid";
+bool prepareSd(bool leoBoot) {
+    if(getuid()!=0||!leo::correctPhone(readText("/proc/cmdline"))||!noAndroid())
+        return fail("Use Leo Recovery on the supported Nokia");
+    if(!mountCard()||!powerReady())return false;
+    const char* init=leoBoot?"/leo-android-root/init":"/kaios-root/init";
+    if(access(init,X_OK)||access("/leo-android-root/leo-templates/data.gz",R_OK)
+            ||access("/leo-android-root/leo-templates/cache.gz",R_OK))
+        return fail("SD boot files or templates missing in this Recovery");
+    const auto target=std::string(CARD)+(leoBoot?"/LeoAndroid":"/LeoKaiOS");
     struct stat info;
-    if(!lstat(target.c_str(),&info))return fail("LeoAndroid already exists. Verify that copy first.");
+    if(!lstat(target.c_str(),&info))return fail("An SD profile already exists. Verify or back it up first.");
+    if(errno!=ENOENT)return fail("Cannot check the intended SD profile path");
     const uint64_t data=512ULL*1024*1024,cache=64ULL*1024*1024;
-    const auto& system=kFresh.images[0];
-    if(strcmp(system.name,"system"))return fail("Approved Leo system image missing");
+    const auto& bundle=leoBoot?kFresh:kStock;
+    if(!leo::bootLast(bundle))return fail("Invalid compiled package layout");
+    const auto& system=bundle.images[0];
     if(!freeSpace(system.bytes+data+cache+8*1024*1024))return false;
-    Archive zip;if(!openPackage(kFresh,&zip))return false;
-    std::string stage=target+".pending-XXXXXX";
-    std::vector<char> folder(stage.begin(),stage.end());folder.push_back('\0');
-    if(!mkdtemp(folder.data()))return fail("Cannot create Leo staging folder");
-    stage=folder.data();
-    if(!extractImage(kFresh,zip,system,stage+"/system.img")||
-       !prepareLeoDisk(stage,"data",data)||!prepareLeoDisk(stage,"cache",cache))return false;
-    Fd owner(open((stage+"/owner").c_str(),O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600));
-    const char marker[]="LEO_ANDROID_SD_STORAGE_V1_695d\n";
-    if(owner.fd<0||write(owner.fd,marker,sizeof(marker)-1)!=sizeof(marker)-1||fsync(owner.fd)||
-       rename(stage.c_str(),target.c_str()))return fail("Cannot publish verified Leo SD images");
-    sync();return true;
+    Archive zip;if(!openPackage(bundle,&zip))return false;
+    const auto pattern=target+".pending-XXXXXX";
+    std::vector<char> folder(pattern.begin(),pattern.end());folder.push_back('\0');
+    if(!mkdtemp(folder.data()))return fail("Cannot create SD staging folder");
+    const std::string stage(folder.data());
+    bool complete=extractImage(bundle,zip,system,stage+"/system.img")&&
+                  prepareSdDisk(stage,"data",data)&&prepareSdDisk(stage,"cache",cache);
+    if(complete){
+        Fd owner(open((stage+"/owner").c_str(),O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600));
+        const char* marker=leoBoot?"LEO_ANDROID_SD_STORAGE_V1_695d\n":"LEO_KAIOS_SD_STORAGE_V1_695d\n";
+        const auto size=strlen(marker);
+        complete=owner.fd>=0&&write(owner.fd,marker,size)==static_cast<ssize_t>(size)&&!fsync(owner.fd);
+        if(!complete)fail("Cannot write the SD profile marker");
+    }
+    if(complete&&lstat(target.c_str(),&info)&&errno==ENOENT&&!rename(stage.c_str(),target.c_str())){
+        sync();
+        return true;
+    }
+    if(complete)fail("Cannot publish verified SD images");
+    for(const char* name:{"owner","system.img","data.img","cache.img"})unlink((stage+"/"+name).c_str());
+    rmdir(stage.c_str());
+    return false;
 }
 
-void leoSD() {
-    const int choice=menu("Leo from SD",{"Back","Prepare card","Verify SD images","Boot Leo once"},
-        {"Return to SD boot.","Create an isolated copy.","Check the three images.","Start the SD copy once."});
+void prepareSdFromMenu(bool leoBoot) {
+    if(menu("Prepare microSD?",{"Cancel","Create SD images"},
+        {"Return without changes.","Uses about 1.4 GiB on the card."})!=1)return;
+    const bool ok=prepareSd(leoBoot);
+    message(ok?"SD profile ready":"Preparation failed",ok?"Use Boot and power to start it once.":error);
+}
+
+void sdProfile(bool leoBoot) {
+    const char* title=leoBoot?"Leo from SD":"KaiOS from SD";
+    const char* boot=leoBoot?"Boot Leo once":"Boot KaiOS once";
+    const int choice=menu(title,{"Back","Prepare card","Verify SD images",boot},
+        {"Return to SD boot.","Create an isolated copy from the approved ZIP.",
+         "Check the three images.","Start the SD copy once."});
     if(choice<1)return;
-    if(choice==1) {
-        if(menu("Prepare Leo SD?",{"Cancel","Create SD images"},
-            {"Return to Leo SD.","Uses about 1.4 GiB on the card."})==1) {
-            const bool ok=prepareLeoSd();
-            message(ok?"Leo SD ready":"Preparation failed",ok?"Select Boot Leo once when ready.":error);
-        }
-        return;
-    }
-    if(!mountCard()||!probeSd(true)){message("Leo SD unavailable",error);return;}
+    if(choice==1){prepareSdFromMenu(leoBoot);return;}
+    if(!mountCard()||!probeSd(leoBoot)){message("SD profile unavailable",error);return;}
     if(choice==2){message("SD images verified","System, data and cache images found.");return;}
-    requestSdBoot(true);
+    requestSdBoot(leoBoot);
 }
 void powerAction(bool shutdown) {
     if(menu(shutdown?"Power off?":"Restart phone?",
@@ -688,9 +716,9 @@ void sdBoot() {
         if(!access("/leo-android-root/init",X_OK)){rows.push_back("Leo");hints.push_back("Prepare or boot Leo once.");}
         choice=menu("Boot from SD",rows,hints,choice);
         if(choice<1)return;
-        if(choice==1)kaiosSD();
+        if(choice==1)sdProfile(false);
         if(choice==2)postmarketInfo();
-        if(choice==3)leoSD();
+        if(choice==3)sdProfile(true);
     }
 }
 void bootOptions() {
@@ -1042,7 +1070,8 @@ int main(int argc,char** argv) {
         if(mkdir(stage.c_str(),0700)||!extract(kFresh,zip,stage))return 1;
         log("Full package extracted and verified. NO partitions written.");return 0;
     }
-    if(argc==2&&!strcmp(argv[1],"--prepare-leo-sd"))return prepareLeoSd()?0:1;
+    if(argc==2&&!strcmp(argv[1],"--prepare-leo-sd"))return prepareSd(true)?0:1;
+    if(argc==2&&!strcmp(argv[1],"--prepare-kaios-sd"))return prepareSd(false)?0:1;
     if(argc!=1){log("Unsupported arguments ignored; no automatic operation");}
     if(gr_init()!=0){log("Framebuffer unavailable. Root ADB remains available.");for(;;)pause();}
     graphics=true;font=gr_sys_font();gr_font_size(font,&fw,&fh);width=gr_fb_width();height=gr_fb_height();

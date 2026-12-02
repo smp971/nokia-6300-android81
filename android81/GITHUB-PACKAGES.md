@@ -1,5 +1,15 @@
 # Leo packages
 
+## 3 December 2026 · two approved installation ZIPs
+
+[Public installation prerelease](https://github.com/smp971/nokia-6300-android81/releases/tag/leo-dual-install-20261203) ·
+[Fast QFIL and microSD guide](QUICK-INSTALL.md)
+
+The release includes the matching Android + KeyShell and original KaiOS ZIPs,
+their standalone Boot and compressed System images, a recovery-only QFIL kit
+and the current KeyShell APK update. The ROMs retain their 16 November System
+images. The separate APK is the December build.
+
 ## 16 November 2026 · unified kit
 
 [Private unified release](https://github.com/smp971/nokia-6300-leo-releases/releases/tag/leo-unified-20261116) ·

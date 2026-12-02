@@ -7,6 +7,8 @@ Native keypad Android for the Nokia 6300 4G TA-1286. Start with the
 
 | Guide | Contents |
 | --- | --- |
+| [Fast QFIL and microSD installation](QUICK-INSTALL.md) | Matched Recovery and ROMs, internal and external boot choices |
+| [Interface audit](UI-AUDIT-2026-12-02.md) | English / Romanian gallery, all 50 destinations and two APK trials |
 | [GitHub packages](GITHUB-PACKAGES.md) | Private release assets, package choice and required fix |
 | [Install and restore](FLASH-FROM-STOCK.md) | Rooted KaiOS entry, backup, clean installation and stock return |
 | [Leo Recovery](LEO-RECOVERY.md) | Native recovery, SD installer and hardware validation |

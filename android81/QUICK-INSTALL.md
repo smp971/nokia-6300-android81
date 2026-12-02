@@ -1,0 +1,130 @@
+# Fast installation with QFIL, Leo Recovery and microSD
+
+**Nokia 6300 4G TA-1286 · target geometry for development unit 695d**
+
+This kit pairs the 16 November Unified Recovery with its exact internal ROM and
+external Android images. The 2 December KeyShell APK is a separate app update.
+The QFIL package was verified on the PC. Loader acceptance and the combined
+QFIL-to-first-boot path still need a separate phone trial. The same Recovery
+image previously booted on Nokia and started the matched Android profile from SD.
+[Recovery evidence](leo-recovery/leo-unified-hardware-validation.json) · [Public downloads](https://github.com/smp971/nokia-6300-android81/releases/tag/leo-dual-install-20261203)
+
+| Package | Where it goes | Effect |
+| --- | --- | --- |
+| `leo-qfil-unified-recovery.zip` | Extract to a folder on the Windows PC and open the XML in QFIL | Writes Leo Recovery to eMMC p33. |
+| `leo-internal-card.zip` | Extract to the root of microSD | Stages both approved native-install ZIPs and the original partition backups in the layout Recovery expects. |
+| `leo-fresh-0.14.0-dev-20261116-all-fixes-sd.zip` | Extract to the root of microSD | Creates the external Android profile `LeoAndroid/`. Use it for a trial boot or alongside the internal installation. |
+| `kaios-sd-storage-695d.zip` | Extract to the root of microSD | Creates the separate `LeoKaiOS/` profile. |
+| `SHA256SUMS.txt` | Keep with the downloads | Check these exact archives before extraction. |
+
+## 1. Put Leo Recovery on the phone
+
+If Leo Unified Recovery is already working, go straight to step 2. A working
+root recovery can flash and read back the known image over ADB as documented
+in the full guide. Use the QFIL route on the matching phone with intact GPT in
+Qualcomm 9008/EDL. [Root ADB alternative](INSTALL-GUIDE.md#2-install-leo-recovery)
+
+1. Extract `leo-qfil-unified-recovery.zip` and check its hashes.
+2. Open **QFIL** from **QPST**, choose **Flat Build**, select **eMMC**, and use
+   this folder's `8k.mbn`, `rawprogram0.xml` and `patch0.xml`.
+3. Review the target. It is a single 32 MiB write to **recovery**, p33,
+   starting at LBA **2488416**. Keep **Erase All Before Download** disabled.
+4. Proceed only on the confirmed TA-1286 geometry. If the loader fails,
+   preserve the QFIL log and use the working recovery/ADB route where available.
+5. Verify the partition hash with root ADB when available, then enter Leo
+   Recovery using the handset's recovery key combination. The expected
+   recovery SHA-256 is `4391ca0b0a3b520f9d9d8d5e7b3b02893289a5a77c5e6b9103a767b144b7599c`.
+
+[Full QFIL notes](QFIL-RECOVERY.md)
+
+## 2. Choose internal installation or SD boot
+
+### Internal Android
+
+1. Back up your personal files and keep a copy off the phone. This route
+   **erases internal userdata**.
+2. Extract `leo-internal-card.zip` to an empty staging directory, then copy
+   its `LeoRecovery/` folder to the microSD root. Keep each ROM inside
+   `LeoRecovery/packages/` as a ZIP. Leave roughly **3.3 GiB additional free
+   space** on the card for Recovery's staging files.
+3. In Recovery, unmount the phone's **System** and **Data** targets under
+   **Mount partitions**. Choose **Install → Install from SD → Leo**. The
+   Recovery lists the package location for this build. **Check archive** is
+   available as a separate preflight. The install flow rechecks the approved
+   ZIP and extracted images before writing.
+4. Choose **Review install → Erase & install**. Recovery writes and verifies
+   **System → empty Data → Boot**. Choose **Boot and power → Boot internal OS**
+   after verification.
+
+The ZIP name and SHA-256 are selected when Unified Recovery is built. Swapping
+in another ROM ZIP requires a recovery that explicitly approves it. The Android and
+KaiOS ZIPs in the release contain the same Boot and System images offered as
+standalone downloads. The standalone System files use gzip. Verify the
+decompressed image against `RAW-IMAGES-SHA256.txt`.
+
+### External Android on microSD
+
+1. Extract the matching SD ZIP to a spare card, or place its `LeoAndroid/`
+   directory alongside `LeoRecovery/` on the same card.
+2. Check that `LeoAndroid/` contains `owner`, `system.img`, `data.img` and
+   `cache.img`.
+3. In Unified Recovery use **Boot and power → Boot Leo from SD** and confirm.
+   The one-time request is consumed during boot. A normal reboot returns to
+   the current internal OS, which may be KaiOS or Android.
+
+The Recovery kernel starts Android using loop-mounted images from the card.
+The card's System is read-only. Its Data and Cache are writable and separate.
+The internal OS partitions are protected read-only during that SD session.
+Device radio features have their own SD validation limits. [SD boot design](LEO-RECOVERY.md#leo-one-shot-boot-from-microsd)
+
+## How the images can be switched
+
+| Choice | System and settings |
+| --- | --- |
+| Internal Android | eMMC contains Boot, System and Data. Normal startup uses this set. |
+| External Android | The approved System image is identical to the internal ROM's System. Separate Data and Cache files keep an independent installation. |
+| External KaiOS | The matching `LeoKaiOS/` profile uses the original KaiOS System and its own Data and Cache. Choose **Boot from SD → KaiOS → Boot KaiOS once**. |
+| Different SD profile | Shut down and replace the microSD, or back up one complete profile directory and put another Recovery-approved directory in its place. Keep each profile's Data and Cache with it. |
+| Restore KaiOS internally | Use the approved KaiOS restore ZIP through Recovery, then factory reset Data and Cache before booting. This is a separate write and wipe operation. |
+
+The tested design has one internal OS installation and selectable external
+profiles. SD boot does not depend on Android running first. There are no
+interchangeable internal A/B slots in this layout. A normal restart falls back
+to the internal installation.
+
+## New destination menu
+
+The updated recovery source puts both systems under **Install → Install from SD**.
+For either system select **Install to eMMC** or **Prepare on microSD**. Preparing a
+card extracts the approved System from that system's ZIP and creates fresh Data
+and Cache for that profile. Both profiles' existing release archives use identical
+blank Data and Cache templates. The action stops if the profile folder already exists.
+Start the prepared copy from **Boot and power**.
+
+The menu and preparation logic passed a native source check on the PC. A new
+target Recovery image and handset validation remain pending. The published QFIL
+kit still carries the Unified image with separate install and boot menus.
+
+## What's in Leo Recovery
+
+**Install** handles approved ZIPs. **Backup / Restore** reads and verifies
+individual raw partitions. **Mount partitions** controls access for inspection
+and staging. **Boot and power** selects the internal OS, a one-time SD profile,
+power off or bootloader. **Tools** includes a read-only file browser, factory
+reset, cache wipe, logs, the original recovery and experimental MTP. Use Up/Down
+and OK to navigate and the right softkey to go back. Write confirmations start
+on Cancel. [Recovery menu and compatibility](LEO-RECOVERY.md#updated-menu-and-linux-compatibility)
+
+## Reproduce the kit offline
+
+Use the original assets of the [Unified build](https://github.com/smp971/nokia-6300-leo-releases/releases/tag/leo-unified-20261116),
+the backed-up primary GPT and the pinned local programmer. The builder checks
+the firmware inputs and packs the card layout. It does not open a USB connection.
+
+```powershell
+python android81/build-quick-install-kit.py .\unified-assets --gpt .\gpt_main0.bin --programmer .\8k.mbn --output .\leo-quick-install
+```
+
+The build verifies the pinned internal ZIP, the shared System digest, the
+three original partition backups, the programmer and Recovery hashes, and the
+QFIL recovery-only XML. It keeps older packages intact. Firmware artifacts are Release attachments and stay outside Git history.

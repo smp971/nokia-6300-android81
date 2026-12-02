@@ -55,6 +55,15 @@ requires a regenerated catalog and rebuilt recovery. Sideload, update-binary
 execution and automatic updates are unimplemented. OTA/BCB/cache commands are
 not automatically executed at startup.
 
+## Destination choice · December source update
+
+The new menu offers **Android + KeyShell** and **KaiOS**, then **Install to eMMC**
+or **Prepare on microSD**. Both routes use the approved archive for the selected
+system. A prepared SD profile has independent Data and Cache. Boot it once from
+**Boot and power**. This change passed a PC source check. The initial December
+release carries the earlier Unified Recovery binary, and a new target Recovery
+build and handset trial remain pending. [Fast installation guide](QUICK-INSTALL.md)
+
 ## Updated menu and Linux compatibility
 
 The 16 November builds have five main sections. The Stock Tools edition ports
