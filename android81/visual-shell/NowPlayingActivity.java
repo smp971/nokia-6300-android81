@@ -388,7 +388,7 @@ public final class NowPlayingActivity extends LeoActivity {
         }
 
         private void readFm() {
-            state.title = FmService.stationName.isEmpty() ? "Radio FM" : FmService.stationName;
+            state.title = FmService.stationName.isEmpty() ? L.t("Radio FM") : FmService.stationName;
             state.detail = String.format(Locale.ROOT, "%.1f MHz", FmService.frequency / 1000f);
             state.status = FmService.state;
             state.signal = FmService.scanning ? L.t("Scanare în curs")
