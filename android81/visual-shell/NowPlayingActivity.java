@@ -20,7 +20,7 @@ import ro.leo.i18n.L;
 /** A keypad view of the existing players. Changing tabs does not change the audio source. */
 public final class NowPlayingActivity extends LeoActivity {
     private static final int MUSIC = 0, INTERNET = 1, FM = 2, SOURCE_COUNT = 3;
-    private static final String[] TABS = {"Muzică", "Internet", "Radio FM"};
+    private static final String[] TABS = L.array(new String[]{"Muzică", "Internet", "Radio FM"});
     private final MusicTransport transport = new MusicTransport();
     private final KeyRelease keys = new KeyRelease();
     private List<RadioCatalog.Station> stations = Collections.emptyList();
@@ -67,7 +67,7 @@ public final class NowPlayingActivity extends LeoActivity {
         }
         begin(L.t("Acum se redă"));
         face = new Dashboard();
-        tabs = KeypadTabs.create(this, L.array(TABS), source, new Choice() {
+        tabs = KeypadTabs.create(this, TABS, source, new Choice() {
             @Override public void pick(int index) { chooseSource(index); }
         }, new Runnable() {
             @Override public void run() { face.requestFocus(); }
@@ -281,7 +281,7 @@ public final class NowPlayingActivity extends LeoActivity {
         actions.add(new Runnable() {
             @Override public void run() { ContextHelp.open(NowPlayingActivity.this, "NowPlayingActivity"); }
         });
-        options(L.t(TABS[source]), labels.toArray(new String[0]), new Choice() {
+        options(TABS[source], labels.toArray(new String[0]), new Choice() {
             @Override public void pick(int index) { actions.get(index).run(); }
         });
     }

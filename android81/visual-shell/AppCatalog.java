@@ -74,10 +74,10 @@ final class AppCatalog {
         for(Entry entry:result)if(entry==null)throw new IllegalStateException("Missing app ID");
         return result;
     }
-    static final String[] NAMES=labels();
+    static final String[] NAMES=L.array(labels());
     private static String[] labels() {
         String[] result=new String[APPS.length];
-        for(Entry entry:APPS)result[entry.id]=L.t(entry.label);
+        for(Entry entry:APPS)result[entry.id]=entry.label;
         return result;
     }
     static android.content.Intent intent(Context context,int id) {
