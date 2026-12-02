@@ -101,9 +101,11 @@ and Cache for that profile. Both profiles' existing release archives use identic
 blank Data and Cache templates. The action stops if the profile folder already exists.
 Start the prepared copy from **Boot and power**.
 
-The menu and preparation logic passed a native source check on the PC. A new
-target Recovery image and handset validation remain pending. The published QFIL
-kit still carries the Unified image with separate install and boot menus.
+The ARM candidate is available as `leo-recovery-dual-destination-candidate.zip`.
+Its manifest records the build and image hashes. Only the Recovery menu
+executable changed against the Unified reference image. Phone boot and
+installation through this binary still require validation. The QFIL kit carries
+the Unified image with separate install and boot menus.
 
 ## What's in Leo Recovery
 

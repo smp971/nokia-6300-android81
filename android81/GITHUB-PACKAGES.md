@@ -8,7 +8,8 @@
 The release includes the matching Android + KeyShell and original KaiOS ZIPs,
 their standalone Boot and compressed System images, a recovery-only QFIL kit
 and the current KeyShell APK update. The ROMs retain their 16 November System
-images. The separate APK is the December build.
+images. The separate APK is the December build. The ARM destination-menu
+candidate is included as a separate ZIP with its hardware tests still pending.
 
 ## 16 November 2026 · unified kit
 

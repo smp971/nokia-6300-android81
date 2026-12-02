@@ -60,9 +60,9 @@ not automatically executed at startup.
 The new menu offers **Android + KeyShell** and **KaiOS**, then **Install to eMMC**
 or **Prepare on microSD**. Both routes use the approved archive for the selected
 system. A prepared SD profile has independent Data and Cache. Boot it once from
-**Boot and power**. This change passed a PC source check. The initial December
-release carries the earlier Unified Recovery binary, and a new target Recovery
-build and handset trial remain pending. [Fast installation guide](QUICK-INSTALL.md)
+**Boot and power**. The December release includes the compiled ARM build as
+`leo-recovery-dual-destination-candidate.zip`, with offline validation and
+a pending handset test. The separate QFIL kit still uses Unified Recovery. [Fast installation guide](QUICK-INSTALL.md)
 
 ## Updated menu and Linux compatibility
 

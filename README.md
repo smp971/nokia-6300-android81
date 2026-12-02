@@ -353,11 +353,11 @@ own System, Data and Cache, and a normal restart returns to the internal OS.
 | :---: | :---: |
 | <img src="android81/screenshots/leo-recovery-02-sd-menu.png" width="220" alt="Leo Recovery keypad menu showing SD boot options"> | <img src="android81/screenshots/leo-recovery-install-complete.png" width="220" alt="Leo Recovery reporting completed verified installation writes"> |
 
-The one-menu **Install to eMMC / Prepare on microSD** choice is a
-new recovery source change. The existing downloadable Unified Recovery has
+The new **Install to eMMC / Prepare on microSD** menu is available in the
+separate ARM recovery candidate in the release. The existing downloadable Unified Recovery has
 separate **Install** and **Boot and power** menus. The new QFIL pairing
-passed PC checks. The combined QFIL flash and new destination menu still
-need their own hardware validation. [Fast installation and boot guide](android81/QUICK-INSTALL.md)
+passed PC checks. The combined QFIL flash and the ARM candidate still need their own hardware
+validation. [Fast installation and boot guide](android81/QUICK-INSTALL.md)
 · [Recovery details](android81/LEO-RECOVERY.md)
 
 | Starting point | Route | Status |
