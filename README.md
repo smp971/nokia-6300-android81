@@ -16,6 +16,7 @@
   <a href="android81/UI-AUDIT-2026-12-02.md">Interface audit</a> ·
   <a href="#android-apk-trials">Android APK trials</a> ·
   <a href="#known-issues">Known issues</a> ·
+  <a href="#keyshell-recovery">KeyShell Recovery</a> ·
   <a href="#installation-and-recovery">Install / downloads</a> ·
   <a href="#changelog">Changelog</a> ·
   <a href="#roadmap">Roadmap</a> ·
@@ -329,55 +330,79 @@ Personalization → Home and standby**. [Full Home guide](android81/LEO-HOME.md)
 The installed APK is a newer app update on the existing Android port. Each
 downloadable firmware kit retains its own validation date.
 
+## KeyShell Recovery
+
+A standalone, keypad-operated recovery for the **Nokia 6300 4G TA-1286**.
+Use the D-pad and OK to install a system, prepare or boot a microSD profile,
+back up or restore partitions, and review recovery logs.
+
+[Download the ARM candidate](https://github.com/smp971/nokia-6300-android81/releases/download/leo-dual-install-20261203/keyshell-recovery-candidate-20261203.zip) ·
+[Recovery guide](android81/LEO-RECOVERY.md) ·
+[Public ROM ZIPs, images and checksums](https://github.com/smp971/nokia-6300-android81/releases/tag/leo-dual-install-20261203)
+
+| Main menu | Install and signature options | Choose a destination |
+| :---: | :---: | :---: |
+| <img src="android81/screenshots/keyshell-recovery-2026-12-03/home.png" width="220" alt="KeyShell Recovery main menu"> | <img src="android81/screenshots/keyshell-recovery-2026-12-03/install.png" width="220" alt="Install menu with Other ZIPs and signature checking off"> | <img src="android81/screenshots/keyshell-recovery-2026-12-03/destination.png" width="220" alt="Android plus KeyShell destination menu with eMMC and microSD choices"> |
+
+These 240 × 320 previews were rendered on PC using the native Recovery
+framebuffer. [All recovery previews](android81/screenshots/keyshell-recovery-2026-12-03)
+
+### Install and boot choices
+
+Put the approved Android + KeyShell or KaiOS ZIP in `LeoRecovery/packages/`
+on the card. From **Install → Install from SD**, select the system and choose
+**Install to eMMC** or **Prepare on microSD**. Recovery checks each pinned ROM
+and its images against their SHA-256 values.
+
+| Choice | What it does |
+| --- | --- |
+| **Android + KeyShell on eMMC** | The clean install writes System, empty Userdata and Boot, in that order. Back up your data before a real install. |
+| **KaiOS on eMMC** | The restore writes System and Boot. Reset internal Data and Cache before the first KaiOS boot. |
+| **Android or KaiOS on microSD** | Prepare `LeoAndroid/` or `LeoKaiOS/` with its own System, Data and Cache. Select a one-time SD boot in **Boot and power**. A normal restart returns to the internal OS. |
+| **Other ZIPs** | Browse microSD for a compatible non-A/B ZIP and confirm the installation. Signature checking starts **OFF** for this manual route. **ON** uses the original recovery verifier. |
+
+An unsigned ZIP selected through **Other ZIPs** runs its installer with root
+access after confirmation. The pinned Android + KeyShell and KaiOS installs
+always use their compiled SHA-256 checks. [ZIP compatibility and confirmation](android81/LEO-RECOVERY.md#other-zips)
+
+### KaiOS and Android + KeyShell installation simulations
+
+Both release ZIPs went through system selection, eMMC confirmation, image
+extraction, and SHA-256 readback verification. The simulation redirected all
+partition writes to temporary files on the PC. The Nokia and its partitions
+were untouched.
+
+<a href="android81/screenshots/keyshell-recovery-2026-12-03/rom-install-simulation.gif"><img src="android81/screenshots/keyshell-recovery-2026-12-03/rom-install-simulation.png" width="764" alt="Simulated eMMC installation of KaiOS and Android plus KeyShell from selection through verified completion"></a>
+
+[Watch the side-by-side simulation](android81/screenshots/keyshell-recovery-2026-12-03/rom-install-simulation.gif)
+
+### QFIL and hardware validation
+
+The recovery-only QFIL kit writes the earlier Unified Recovery to p33.
+That image previously booted on Nokia through the direct recovery path.
+The December kit passed PC checks. QFIL flashing and physical installation with
+the latest KeyShell Recovery candidate still need separate handset trials.
+[Fast installation guide](android81/QUICK-INSTALL.md)
+
+<details>
+<summary><b>Earlier Unified Recovery captures from Nokia</b></summary>
+
+| Recovery menu | Verified installation screen |
+| :---: | :---: |
+| <img src="android81/screenshots/leo-recovery-02-sd-menu.png" width="220" alt="Earlier Leo Recovery menu on Nokia"> | <img src="android81/screenshots/leo-recovery-install-complete.png" width="220" alt="Earlier verified Recovery installation on Nokia"> |
+
+</details>
+
 <a id="installation-and-recovery"></a>
 
 ## Downloads, installation and recovery
-
-### KeyShell Recovery and QFIL
-
-Download the two pinned ROM ZIPs, standalone Boot/System images and checksums from
-the [public installation release](https://github.com/smp971/nokia-6300-android81/releases/tag/leo-dual-install-20261203).
-Use the matched **Nokia 6300 4G TA-1286** package. The QFIL kit writes the earlier
-Unified Recovery to p33. Then place the Android + KeyShell or KaiOS ZIP in
-`LeoRecovery/packages/` on microSD. Recovery verifies approved archive and
-image hashes. Internal installation writes to eMMC. A microSD profile has its
-own System, Data and Cache, and a normal restart returns to the internal OS.
-
-| Run mode | What happens |
-| --- | --- |
-| **Android + KeyShell on eMMC** | The clean ZIP writes System, empty Data and Boot. Back up personal files first. |
-| **KaiOS on eMMC** | The stock restore ZIP writes its original System and Boot. Reset internal Data and Cache before booting KaiOS. |
-| **Android or KaiOS on microSD** | Stage the corresponding `LeoAndroid/` or `LeoKaiOS/` profile and choose a one-time SD boot. Swap the complete approved profile or card to switch copies. |
-
-| Leo Recovery menu · earlier hardware | Verified write screen · earlier hardware |
-| :---: | :---: |
-| <img src="android81/screenshots/leo-recovery-02-sd-menu.png" width="220" alt="Leo Recovery keypad menu showing SD boot options"> | <img src="android81/screenshots/leo-recovery-install-complete.png" width="220" alt="Leo Recovery reporting completed verified installation writes"> |
-
-The new **Install to eMMC / Prepare on microSD** menu is available in the
-separate ARM recovery candidate in the release. The existing downloadable Unified Recovery has
-separate **Install** and **Boot and power** menus. The new QFIL pairing
-passed PC checks. The combined QFIL flash and the ARM candidate still need their own hardware
-validation. [Fast installation and boot guide](android81/QUICK-INSTALL.md)
-· [Recovery details](android81/LEO-RECOVERY.md)
-
-**KeyShell Recovery** adds **Install → Other ZIPs** for compatible non-A/B
-updates on microSD. **Signature: OFF** is the default for this manual route.
-The Android + KeyShell and KaiOS install options keep their existing checksum
-checks. [ZIP compatibility and install steps](android81/LEO-RECOVERY.md#other-zips)
-
-| KeyShell Recovery | Other ZIPs and signature toggle | ZIP confirmation |
-| :---: | :---: | :---: |
-| <img src="android81/screenshots/keyshell-recovery-2026-12-03/home.png" width="220" alt="KeyShell Recovery home"> | <img src="android81/screenshots/keyshell-recovery-2026-12-03/install.png" width="220" alt="Install menu with signature checking off"> | <img src="android81/screenshots/keyshell-recovery-2026-12-03/zip-confirm.png" width="220" alt="Third-party ZIP confirmation"> |
-
-Native 240 × 320 framebuffer previews from the PC. The ARM candidate still
-needs a handset installation trial. [All recovery previews](android81/screenshots/keyshell-recovery-2026-12-03)
 
 | Starting point | Route | Status |
 | --- | --- | --- |
 | **Already on a compatible Android port** | Build signed KeyShell/Keypad APKs and use the app-update workflow | Current source and installed shell verified. [App bundles](android81/RELEASE-APPS.md) |
 | **Rooted KaiOS on the exact TA-1286 reference device** | Follow the recovery-entry, backup, clean-install and post-install procedure | Exact dated packages have hardware evidence. Internal clean installation erases userdata. [Install / stock return](android81/FLASH-FROM-STOCK.md) |
 | **Firmware/recovery artifacts** | Use the package index, checksums and the guide matching the specific archive | Public December release and earlier dated packages. Some historical November kits require access. [Package index](android81/GITHUB-PACKAGES.md) · [Releases](https://github.com/smp971/nokia-6300-android81/releases) |
-| **microSD profiles** | Use the matching SD storage layout and Leo Recovery | Dated boot evidence; complete SD telephony/data validation remains open. [SD boot](android81/KAIOS-SD.md) · [Recovery](android81/LEO-RECOVERY.md) |
+| **microSD profiles** | Use the matching SD storage layout and Recovery | Dated boot evidence; complete SD telephony/data validation remains open. [SD boot](android81/KAIOS-SD.md) · [Recovery](android81/LEO-RECOVERY.md) |
 | **Locked stock / another phone variant** | Device-specific bring-up and recovery work first | No universal unlock, stock-signed OTA or Nokia 8000 installation is validated here |
 
 Firmware artifacts are pinned to their own dates; update the current apps
