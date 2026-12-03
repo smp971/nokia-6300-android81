@@ -1,4 +1,4 @@
-# Leo Recovery · 0.2 · SD boot
+# KeyShell Recovery
 
 Standalone recovery for the Nokia 6300 4G TA-1286 **240 × 320** display and
 physical keys. Native RGB565, no Android framework, touchscreen or Java app.
@@ -48,11 +48,12 @@ accept; Back/right softkey/red return. Actions trigger on key release; held-key
 repeat cannot confirm installation. Every write confirmation defaults to
 **Cancel**.
 
-This prototype accepts **only the exact two ZIPs verified during its build**.
+The pinned Android and KaiOS install route accepts the exact two ZIPs verified during its build.
 Archive size/SHA-256 and image hashes are compiled into the executable. Changed
-archives, other versions and arbitrary OTAs are rejected. Another ROM build
-requires a regenerated catalog and rebuilt recovery. Sideload, update-binary
-execution and automatic updates are unimplemented. OTA/BCB/cache commands are
+archives and other versions are rejected by that path. Another ROM build
+requires a regenerated catalog and rebuilt recovery. The **Other ZIPs** menu
+provides a separate route for compatible non-A/B packages. Sideload and
+automatic updates remain outside that menu. OTA/BCB/cache commands are
 not automatically executed at startup.
 
 ## Destination choice · December source update
@@ -63,6 +64,43 @@ system. A prepared SD profile has independent Data and Cache. Boot it once from
 **Boot and power**. The December release includes the compiled ARM build as
 `leo-recovery-dual-destination-candidate.zip`, with offline validation and
 a pending handset test. The separate QFIL kit still uses Unified Recovery. [Fast installation guide](QUICK-INSTALL.md)
+
+## KeyShell name and ZIP browser
+
+The new ARM candidate displays **KeyShell Recovery**. The download is
+`keyshell-recovery-candidate-20261203.zip`. The [public release](https://github.com/smp971/nokia-6300-android81/releases/tag/leo-dual-install-20261203)
+also carries the earlier Unified image used by the QFIL kit.
+
+| Home | Install | Pick a ZIP |
+| :---: | :---: | :---: |
+| <img src="screenshots/keyshell-recovery-2026-12-03/home.png" width="220" alt="KeyShell Recovery home"> | <img src="screenshots/keyshell-recovery-2026-12-03/install.png" width="220" alt="Install menu showing Signature OFF"> | <img src="screenshots/keyshell-recovery-2026-12-03/zip-browser.png" width="220" alt="Other ZIPs file chooser with a sample archive"> |
+
+The five [240 × 320 previews](screenshots/keyshell-recovery-2026-12-03) use the production RGB565 renderer and
+Nokia display geometry on the PC, with an example SD folder. The earlier phone
+captures above document the hardware-tested Unified build.
+
+## Other ZIPs
+
+Open **Install → Other ZIPs**, browse microSD and select the package. The
+confirmation starts on **Cancel**. Standard non-A/B recovery ZIPs include
+`META-INF/com/google/android/update-binary`. The package must support the
+Nokia 6300 4G TA-1286, its ARMv7 recovery environment and its partition layout.
+A/B OTAs using `payload.bin` alone are outside this route.
+[Android non-A/B package format](https://source.android.com/docs/core/ota/nonab)
+
+- **Signature: OFF** is the initial setting when recovery starts. A confirmed
+  package runs its own installer as root. The installer can write to internal
+  storage. Use packages from a maintainer you trust for this device.
+- **Signature: ON** hands the ZIP to the original recovery and its trusted
+  keys. Use FAT32 microSD for the original recovery mount path.
+- **Install from SD → Android + KeyShell / KaiOS** continues to check the
+  pinned ZIP and partition SHA-256 values in both signature settings.
+- If an installer asks for a cache wipe, KeyShell Recovery reports the request.
+  **Tools → Wipe cache** remains a separate action.
+
+The candidate was compiled for ARM. A PC test ran a harmless updater fixture
+through the standard argument and status-pipe protocol and exercised its failure
+path. Installation of third-party ZIPs on the Nokia still needs validation.
 
 ## Updated menu and Linux compatibility
 

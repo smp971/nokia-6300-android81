@@ -10,6 +10,8 @@ their standalone Boot and compressed System images, a recovery-only QFIL kit
 and the current KeyShell APK update. The ROMs retain their 16 November System
 images. The separate APK is the December build. The ARM destination-menu
 candidate is included as a separate ZIP with its hardware tests still pending.
+The later **KeyShell Recovery** candidate adds the manual ZIP browser.
+[KeyShell Recovery and ZIP checking](LEO-RECOVERY.md#other-zips)
 
 ## 16 November 2026 · unified kit
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// Leo Recovery prototype. Standalone static recovery, no Android framework.
-// Writes are restricted to compiled, locally audited package SHA-256 pins.
+// KeyShell Recovery uses the framebuffer and raw keypad without Android.
+// The two system bundles use compiled SHA-256 pins. Other ZIPs require local selection.
 #include "policy.h"
 #include "catalog_generated.h"
 #include <minui/minui.h>
@@ -52,6 +52,7 @@ int width,height,fh,fw;
 std::vector<int> inputs;
 bool graphics=false;
 bool backupCompleted=false;
+bool verifyZipSignature=false;
 bool cardPresent();
 
 struct Fd {
@@ -84,7 +85,7 @@ void text(int x,int y,const std::string& value,bool bold=false) {
 void frame(const std::string& title,const std::string& footer="Select       Back") {
     gr_color(11,17,27,255);gr_clear();
     gr_color(20,43,51,255);gr_fill(0,0,width,56);
-    gr_color(65,223,207,255);text(8,4,"LEO RECOVERY",true);
+    gr_color(65,223,207,255);text(8,4,"KEYSHELL RECOVERY",true);
     const bool sd=cardPresent();
     const int x=width-23;
     gr_color(sd?65:105,sd?223:123,sd?207:133,255);
@@ -143,30 +144,36 @@ void wrappedText(int x,int y,int bottom,const std::string& body) {
         while(at<body.size()&&body[at]==' ')++at;
     }
 }
+void drawMenu(const std::string& title,const std::vector<std::string>& items,
+              const std::vector<std::string>& hints,int selected) {
+    frame(title,"OK Select   Back");
+    const int footer=height-fh-6;
+    const int panel=footer-2*(fh+3)-6;
+    const bool showHint=hints.size()==items.size()&&panel>=65+2*(fh+6);
+    const int step=fh+6;
+    const int rows=std::max(1,((showHint?panel:footer)-65)/step);
+    int first=(selected/rows)*rows;
+    for(int i=first;i<(int)items.size()&&i<first+rows;++i) {
+        int y=65+(i-first)*step;
+        if(i==selected){gr_color(30,89,96,255);gr_fill(4,y-1,width-4,y+fh+4);}
+        gr_color(i==selected?102:211,i==selected?245:222,i==selected?221:232,255);
+        text(9,y,items[i],i==selected);
+    }
+    if(showHint) {
+        gr_color(20,36,46,255);gr_fill(0,panel,width,footer);
+        gr_color(195,207,216,255);wrappedText(8,panel+4,footer-2,hints[selected]);
+    }
+    gr_flip();
+}
+
 int menu(const std::string& title,const std::vector<std::string>& items,
          const std::vector<std::string>& hints={},int initial=0,bool refreshOnCardChange=false) {
     if(items.empty())return -1;
     int selected=std::max(0,std::min(initial,static_cast<int>(items.size())-1));
     drainKeys();
     for(;;) {
-        frame(title,"OK Select   Back");
-        const int footer=height-fh-6;
-        const int panel=footer-2*(fh+3)-6;
-        const bool showHint=hints.size()==items.size()&&panel>=65+2*(fh+6);
-        const int step=fh+6;
-        const int rows=std::max(1,((showHint?panel:footer)-65)/step);
-        int first=(selected/rows)*rows;
-        for(int i=first;i<(int)items.size()&&i<first+rows;++i) {
-            int y=65+(i-first)*step;
-            if(i==selected){gr_color(30,89,96,255);gr_fill(4,y-1,width-4,y+fh+4);}
-            gr_color(i==selected?102:211,i==selected?245:222,i==selected?221:232,255);
-            text(9,y,items[i],i==selected);
-        }
-        if(showHint) {
-            gr_color(20,36,46,255);gr_fill(0,panel,width,footer);
-            gr_color(195,207,216,255);wrappedText(8,panel+4,footer-2,hints[selected]);
-        }
-        gr_flip();auto key=waitKey(true);
+        drawMenu(title,items,hints,selected);
+        auto key=waitKey(true);
         if(key==leo::Key::None&&refreshOnCardChange)return -2;
         if(key==leo::Key::Up)selected=(selected+(int)items.size()-1)%items.size();
         if(key==leo::Key::Down)selected=(selected+1)%items.size();
@@ -456,8 +463,8 @@ void chooseInstallTarget(bool leoBoot) {
     for(;;) {
         choice=menu(title,{"Back","Install to eMMC","Prepare on microSD"},
             {"Return to system selection.",
-             bundle.wipe?"Clean install. Erases internal data.":"Restore boot and system. Then reset data.",
-             "Create a separate SD system. Keeps internal data."},choice);
+             bundle.wipe?"Clean install. Erases eMMC data.":"Restore KaiOS. Then reset data.",
+             "Keeps eMMC data. Sets up microSD."},choice);
         if(choice<1)return;
         if(choice==1)installBundle(bundle);
         if(choice==2)prepareSdFromMenu(leoBoot);
@@ -477,10 +484,20 @@ void installFromSD() {
             "See Boot and power > Boot from SD for the boot check.");
     }
 }
+void chooseOtherZip();
+
 void installMenu() {
     int choice=0;
-    while((choice=menu("Install",{"Back","Install from SD"},
-        {"Return to main menu.","Choose a system."},choice))==1)installFromSD();
+    for(;;) {
+        const char* signature=verifyZipSignature?"Signature: ON":"Signature: OFF";
+        choice=menu("Install",{"Back","Install from SD","Other ZIPs",signature},
+            {"Return to main menu.","Install Android or KaiOS.",
+             "Browse for a non-A/B ZIP.","ON verifies with original keys."},choice);
+        if(choice<1)return;
+        if(choice==1)installFromSD();
+        if(choice==2)chooseOtherZip();
+        if(choice==3)verifyZipSignature=!verifyZipSignature;
+    }
 }
 bool partitionReady(const Image& image,bool writing) {
     if(!deviceNode(image))return false;
@@ -622,7 +639,7 @@ bool prepareSdDisk(const std::string& dir,const char* name,uint64_t bytes) {
 
 bool prepareSd(bool leoBoot) {
     if(getuid()!=0||!leo::correctPhone(readText("/proc/cmdline"))||!noAndroid())
-        return fail("Use Leo Recovery on the supported Nokia");
+        return fail("Use KeyShell Recovery on the supported Nokia");
     if(!mountCard()||!powerReady())return false;
     const char* init=leoBoot?"/leo-android-root/init":"/kaios-root/init";
     if(access(init,X_OK)||access("/leo-android-root/leo-templates/data.gz",R_OK)
@@ -846,7 +863,7 @@ void backupRestoreMenu() {
     }
 }
 
-void browseFiles(const char* path,dev_t device,const std::string& title) {
+std::string browseFiles(const char* path,dev_t device,const std::string& title,bool pickZip=false) {
     struct Location {std::string name;int selection;};
     std::vector<Location> locations={{"",0}};
     for(;;) {
@@ -859,31 +876,44 @@ void browseFiles(const char* path,dev_t device,const std::string& title) {
             struct stat info;
             if(folder.fd<0||fstat(folder.fd,&info)||info.st_dev!=device){
                 message("Folder unavailable","Volume changed or the folder could not be opened.");
-                return;
+                return {};
             }
         }
         std::vector<FileEntry> entries;
         bool limited=false;
-        if(!scanDirectory(folder.fd,device,&entries,&limited)){message("Folder unavailable",error);return;}
+        if(!scanDirectory(folder.fd,device,&entries,&limited)){message("Folder unavailable",error);return {};}
+        if(pickZip) {
+            entries.erase(std::remove_if(entries.begin(),entries.end(),[](const FileEntry& entry) {
+                if(entry.folder)return !leo::packagePathComponent(entry.name);
+                return !leo::installZipName(entry.name)||entry.name==kFresh.filename||entry.name==kStock.filename;
+            }),entries.end());
+        }
         const bool atRoot=locations.size()==1;
         std::vector<std::string> rows={atRoot?"Back":"[..] Up a folder"};
-        std::vector<std::string> hints={limited?"Showing up to 4096 entries.":"Browse files and folders."};
+        std::vector<std::string> hints={limited?"Showing up to 4096 entries.":pickZip?"Select an update ZIP.":"Browse files and folders."};
         for(const auto& entry:entries) {
             const auto name=displayName(entry.name);
             rows.push_back(entry.folder?"[+] "+name:name);
             hints.push_back(name);
         }
         auto& current=locations.back();
-        const int choice=menu(atRoot?title:displayName(current.name),rows,hints,current.selection);
+        const int choice=menu(atRoot?title:displayName(current.name),rows,hints,current.selection,pickZip);
+        if(choice==-2)return {};
         if(choice<1) {
-            if(atRoot)return;
+            if(atRoot)return {};
             locations.pop_back();
             continue;
         }
         current.selection=choice;
         const auto& entry=entries[choice-1];
         if(entry.folder)locations.push_back({entry.name,0});
-        else message("File details",std::to_string(entry.bytes)+" bytes. "+displayName(entry.name));
+        else if(pickZip) {
+            std::string selected=path;
+            for(size_t i=1;i<locations.size();++i)selected+="/"+locations[i].name;
+            selected+="/"+entry.name;
+            if(selected.size()<=512)return selected;
+            message("Path too long","Move the ZIP closer to the card root.");
+        } else message("File details",std::to_string(entry.bytes)+" bytes. "+displayName(entry.name));
     }
 }
 
@@ -1001,6 +1031,120 @@ bool stockVolume(const Image& image) {
     return true;
 }
 
+bool stockContextReady() {
+    if(getuid()!=0||!leo::correctPhone(readText("/proc/cmdline"))||!noAndroid())
+        return fail("Start this device in root recovery.");
+    const MountTables tables;
+    return std::all_of(std::begin(internalMounts),std::end(internalMounts),
+        [&](const InspectPartition& part) {
+            return visibleMount(tables,deviceId(part.image),part.path)==MountState::Unmounted;
+        })||fail("Unmount System, Data and Cache in Mount partitions first.");
+}
+
+bool openUpdateZip(const std::string& path,Archive* zip,ZipEntry* updater) {
+    if(path.compare(0,strlen(CARD)+1,std::string(CARD)+"/")||!sdMounted())
+        return fail("ZIP must be on the mounted microSD.");
+    Fd fd(open(path.c_str(),O_RDONLY|O_NOFOLLOW|O_CLOEXEC));
+    struct stat info;
+    if(fd.fd<0||fstat(fd.fd,&info)||!S_ISREG(info.st_mode)||info.st_dev!=makedev(179,65)
+       ||OpenArchiveFd(fd.fd,path.c_str(),&zip->handle,false)!=0)
+        return fail("The selected ZIP could not be opened.");
+    zip->fd=fd.fd;
+    fd.fd=-1;
+    const ZipString name("META-INF/com/google/android/update-binary");
+    if(FindEntry(zip->handle,name,updater)!=0||updater->uncompressed_length==0||
+       updater->uncompressed_length>16*1024*1024)
+        return fail("A usable non-A/B update-binary was not found.");
+    return true;
+}
+
+bool runUpdateBinary(const std::string& package,Archive& zip,ZipEntry& updater,bool* wipeCache) {
+    char folder[]="/tmp/keyshell-ota-XXXXXX";
+    if(!mkdtemp(folder))return fail("Cannot stage the ZIP installer.");
+    const std::string binary=std::string(folder)+"/update-binary";
+    bool extracted=false;
+    {
+        Fd file(open(binary.c_str(),O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0700));
+        extracted=file.fd>=0&&ExtractEntryToFile(zip.handle,&updater,file.fd)==0;
+    }
+    bool installed=false;
+    if(extracted) {
+        int pipeFds[2];
+        if(pipe2(pipeFds,O_CLOEXEC)==0) {
+            Fd reader(pipeFds[0]),writer(pipeFds[1]);
+            const std::string output=std::to_string(writer.fd);
+            const pid_t child=fork();
+            if(child==0) {
+                close(reader.fd);
+                if(fcntl(writer.fd,F_SETFD,0)<0)_exit(126);
+                execl(binary.c_str(),binary.c_str(),"3",output.c_str(),package.c_str(),(char*)nullptr);
+                _exit(127);
+            }
+            close(writer.fd);writer.fd=-1;
+            if(child>0) {
+                FILE* stream=fdopen(reader.fd,"r");
+                if(stream) {
+                    reader.fd=-1;
+                    char line[1024];
+                    while(fgets(line,sizeof(line),stream)) {
+                        line[strcspn(line,"\r\n")]=0;
+                        if(!strncmp(line,"ui_print ",9)) {
+                            log(std::string("ZIP: ")+(line+9));
+                            progress("Installing ZIP",displayName(line+9));
+                        } else if(!strcmp(line,"wipe_cache")) *wipeCache=true;
+                    }
+                    fclose(stream);
+                } else {
+                    close(reader.fd);reader.fd=-1;
+                }
+                installed=successfulChild(child);
+            }
+        }
+    }
+    unlink(binary.c_str());
+    rmdir(folder);
+    return installed||fail(extracted?"ZIP installer failed. Keep recovery open.":"Cannot extract update-binary.");
+}
+
+void chooseOtherZip() {
+    if(!mountCard()){message("ZIP unavailable",error);return;}
+    const auto package=browseFiles(CARD,makedev(179,65),"Select ZIP",true);
+    if(package.empty())return;
+    if(menu("Install ZIP?",{"Cancel","Install ZIP"},
+        {displayName(package.substr(strlen(CARD)+1)),
+         verifyZipSignature?"Original keys verify this ZIP.":"Signature OFF. Runs ZIP as root."})!=1)return;
+    if(!stockContextReady()||!powerReady()){
+        message("ZIP install refused",error);return;
+    }
+    if(verifyZipSignature) {
+        // Original recovery remounts FAT32 using its own fstab.
+        {
+            Archive zip;ZipEntry updater{};
+            if(!openUpdateZip(package,&zip,&updater)){
+                message("ZIP install refused",error);return;
+            }
+        }
+        if(!releaseCard()){message("ZIP install refused",error);return;}
+        const std::string argument="--update_package="+package;
+        log("Handing selected ZIP to the original signature verifier.");
+        gr_exit();
+        execl("/sbin/recovery-stock","recovery","--show_text",argument.c_str(),(char*)nullptr);
+        log("Cannot start original recovery verifier");
+        _exit(1);
+    }
+    Archive zip;ZipEntry updater{};
+    if(!openUpdateZip(package,&zip,&updater)){
+        message("ZIP install refused",error);return;
+    }
+    progress("Installing ZIP","Running update-binary");
+    bool wipeCache=false;
+    if(!runUpdateBinary(package,zip,updater,&wipeCache)){
+        message("ZIP install failed",error);return;
+    }
+    sync();
+    message("ZIP install complete",wipeCache?"Installer requested a cache wipe. Use Tools.":"The installer exited successfully.");
+}
+
 enum class StockTool { Menu, FactoryReset, WipeCache };
 void openStockRecovery(StockTool tool) {
     const bool reset=tool==StockTool::FactoryReset;
@@ -1008,17 +1152,9 @@ void openStockRecovery(StockTool tool) {
     const char* title=reset?"Factory reset":wipe?"Wipe cache":"Open stock tools?";
     const char* accept=reset?"Erase data + cache":wipe?"Erase cache":"Open stock tools";
     const char* hint=reset?"Erases apps and internal data.":wipe?"Clears the cache partition.":"Open original recovery.";
-    if(menu(title,{"Cancel",accept},{"Return to Leo tools.",hint})!=1)return;
-    if(getuid()!=0||!leo::correctPhone(readText("/proc/cmdline"))||!noAndroid()) {
-        message("Action unavailable","Start this device in root recovery.");
-        return;
-    }
-    const MountTables tables;
-    if(std::any_of(std::begin(internalMounts),std::end(internalMounts),
-        [&](const InspectPartition& part) {
-            return visibleMount(tables,deviceId(part.image),part.path)!=MountState::Unmounted;
-        })) {
-        message("Unmount first","Unmount System, Data and Cache in Mount partitions before opening stock recovery.");
+    if(menu(title,{"Cancel",accept},{"Return to Tools.",hint})!=1)return;
+    if(!stockContextReady()) {
+        message("Action unavailable",error);
         return;
     }
     if(wipe&&(!powerReady()||!stockVolume(internalMounts[2].image)||
@@ -1059,7 +1195,7 @@ void tools() {
 int main(int argc,char** argv) {
     setvbuf(stdout,nullptr,_IONBF,0);setvbuf(stderr,nullptr,_IONBF,0);
     // Do not process Android OTA/BCB/cache commands or auto-wipe on startup.
-    mkdir("/tmp",0755);log("Leo Recovery 0.2; no automatic writes");
+    mkdir("/tmp",0755);log("KeyShell Recovery; no automatic writes");
     if(argc==2&&!strcmp(argv[1],"--backup-sd")){
         backup(kBackupImages,sizeof(kBackupImages)/sizeof(kBackupImages[0]),true);return backupCompleted?0:1;
     }

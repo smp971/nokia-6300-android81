@@ -333,12 +333,12 @@ downloadable firmware kit retains its own validation date.
 
 ## Downloads, installation and recovery
 
-### QFIL → Leo Recovery → choose internal or microSD
+### KeyShell Recovery and QFIL
 
 Download the two pinned ROM ZIPs, standalone Boot/System images and checksums from
 the [public installation release](https://github.com/smp971/nokia-6300-android81/releases/tag/leo-dual-install-20261203).
-Use the matched **Nokia 6300 4G TA-1286** package. The QFIL kit writes
-Leo Recovery to p33. Then place the Android + KeyShell or KaiOS ZIP in
+Use the matched **Nokia 6300 4G TA-1286** package. The QFIL kit writes the earlier
+Unified Recovery to p33. Then place the Android + KeyShell or KaiOS ZIP in
 `LeoRecovery/packages/` on microSD. Recovery verifies approved archive and
 image hashes. Internal installation writes to eMMC. A microSD profile has its
 own System, Data and Cache, and a normal restart returns to the internal OS.
@@ -359,6 +359,18 @@ separate **Install** and **Boot and power** menus. The new QFIL pairing
 passed PC checks. The combined QFIL flash and the ARM candidate still need their own hardware
 validation. [Fast installation and boot guide](android81/QUICK-INSTALL.md)
 · [Recovery details](android81/LEO-RECOVERY.md)
+
+**KeyShell Recovery** adds **Install → Other ZIPs** for compatible non-A/B
+updates on microSD. **Signature: OFF** is the default for this manual route.
+The Android + KeyShell and KaiOS install options keep their existing checksum
+checks. [ZIP compatibility and install steps](android81/LEO-RECOVERY.md#other-zips)
+
+| KeyShell Recovery | Other ZIPs and signature toggle | ZIP confirmation |
+| :---: | :---: | :---: |
+| <img src="android81/screenshots/keyshell-recovery-2026-12-03/home.png" width="220" alt="KeyShell Recovery home"> | <img src="android81/screenshots/keyshell-recovery-2026-12-03/install.png" width="220" alt="Install menu with signature checking off"> | <img src="android81/screenshots/keyshell-recovery-2026-12-03/zip-confirm.png" width="220" alt="Third-party ZIP confirmation"> |
+
+Native 240 × 320 framebuffer previews from the PC. The ARM candidate still
+needs a handset installation trial. [All recovery previews](android81/screenshots/keyshell-recovery-2026-12-03)
 
 | Starting point | Route | Status |
 | --- | --- | --- |

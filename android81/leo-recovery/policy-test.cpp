@@ -19,6 +19,13 @@ int main() {
     assert(mountState("2 1 179:30 /sub /mnt/leo-mount/system ro","179:30","/mnt/leo-mount/system")==MountState::Other);
     assert(mountState("bad mount entry","179:30","/mnt/leo-mount/system")==MountState::Unknown);
     assert(mountState("","179:30","/mnt/leo-mount/system")==MountState::Unknown);
+    assert(installZipName("OTA update.ZIP"));
+    assert(installZipName("feature.zip"));
+    assert(!installZipName(".zip"));
+    assert(!installZipName("feature.zip.txt"));
+    assert(!installZipName("../feature.zip"));
+    assert(!installZipName("feature\n--wipe_data.zip"));
+    assert(!packagePathComponent(".."));
     assert(correctPhone("console=x androidboot.serialno=695d quiet"));
     assert(!correctPhone("androidboot.serialno=695devil"));
     assert(!correctPhone("xandroidboot.serialno=695d"));

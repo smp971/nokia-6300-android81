@@ -54,6 +54,17 @@ inline MountState mountState(const std::string& mounts,const std::string& device
     }
     return found;
 }
+inline bool packagePathComponent(const std::string& name) {
+    if(name.empty()||name=="."||name==".."||name.size()>255)return false;
+    for(unsigned char ch:name)if(ch<32||ch==127||ch=='/'||ch=='\\')return false;
+    return true;
+}
+inline bool installZipName(const std::string& name) {
+    if(!packagePathComponent(name)||name.size()<5)return false;
+    const auto at=name.size()-4;
+    return name[at]=='.'&&(name[at+1]=='z'||name[at+1]=='Z')&&
+           (name[at+2]=='i'||name[at+2]=='I')&&(name[at+3]=='p'||name[at+3]=='P');
+}
 inline bool correctPhone(const std::string& cmdline) {
     return token(cmdline,"androidboot.serialno=695d");
 }

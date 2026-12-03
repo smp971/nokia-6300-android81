@@ -1,4 +1,4 @@
-# Fast installation with QFIL, Leo Recovery and microSD
+# Fast installation with QFIL, KeyShell Recovery and microSD
 
 **Nokia 6300 4G TA-1286 · target geometry for development unit 695d**
 
@@ -107,7 +107,16 @@ executable changed against the Unified reference image. Phone boot and
 installation through this binary still require validation. The QFIL kit carries
 the Unified image with separate install and boot menus.
 
-## What's in Leo Recovery
+## KeyShell Recovery ZIP browser
+
+The newer `keyshell-recovery-candidate-20261203.zip` adds **Install → Other ZIPs** and starts with
+**Signature: OFF**. Open a compatible non-A/B ZIP from microSD and confirm
+it in Recovery. **Signature: ON** routes the selected ZIP through the
+original verifier. Android + KeyShell and KaiOS retain their pinned checksum
+checks. The new candidate has PC validation. The QFIL kit uses the earlier
+Unified Recovery image. [ZIP compatibility and previews](LEO-RECOVERY.md#other-zips)
+
+## What's in Recovery
 
 **Install** handles approved ZIPs. **Backup / Restore** reads and verifies
 individual raw partitions. **Mount partitions** controls access for inspection
