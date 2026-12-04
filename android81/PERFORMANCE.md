@@ -11,6 +11,16 @@ Cold-process starts reported 4.51 s and 3.23 s with swappiness at 100, and
 3.37 s and 3.33 s at 80. The second test at 100 was the fastest.
 The trial retained swappiness 100 and the existing 256 MiB zram size.
 
+A follow-up activated 128 MiB of additional zram at lower priority, for 384 MiB
+total during the test. The workload cycled through Opera, WhatsApp, Android
+Files and Android Settings. The secondary device reported zero swap used and
+its block write count stayed at the value recorded immediately after
+initialization. Android Settings reached its first frame in 3.09 s before the
+addition, 1.51 s with it, and 0.87 s after removal. Each Settings process was
+restarted; filesystem caches and background load were uncontrolled. The Files
+launcher did not provide a comparable startup timing. The 256 MiB device
+remained online throughout and was the only swap device at the end.
+
 KeyShell's **Android Apps** page reuses its loaded list when returning from an
 app. It refreshes on package or volume changes, changed filters or favorites,
 and locale changes. This avoids querying packages and decoding their icons on
