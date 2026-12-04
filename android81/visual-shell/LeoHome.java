@@ -210,6 +210,9 @@ final class LeoHome {
         String title=screen.folder>=0?LauncherFolders.label(LauncherFolders.FIRST+screen.folder):L.t("Aplicații");
         text(canvas, title, 11, 26, 22, INK, Paint.Align.LEFT, 157, MEDIUM);
         String count = screen.order.length == 0 ? "0" : (screen.selected + 1) + " / " + screen.order.length;
+        if (!screen.list && screen.pageCount() > 1) {
+            count = L.t("Pagina") + " " + (screen.pageIndex() + 1) + "/" + screen.pageCount();
+        }
         text(canvas, count, 229, 24, 11, MUTED, Paint.Align.RIGHT, 60, MEDIUM);
         int app = screen.focusedEntry();
         if (app < 0) {
@@ -224,8 +227,9 @@ final class LeoHome {
     }
 
     private void drawGrid(Canvas canvas, MainActivity.Screen screen, float top) {
-        int first = screen.selected / 9 * 9;
-        for (int i = first; i < Math.min(first + 9, screen.order.length); i++) {
+        int first = screen.pageIndex() * MainActivity.Screen.PAGE_SIZE;
+        int end = Math.min(first + MainActivity.Screen.PAGE_SIZE, screen.order.length);
+        for (int i = first; i < end; i++) {
             int cell = i - first;
             int app = screen.order[i];
             int step = APP_TILE_SIZE + APP_TILE_GAP;
@@ -234,6 +238,8 @@ final class LeoHome {
             float center = x + APP_TILE_SIZE / 2f;
             tile(canvas, x, y, x + APP_TILE_SIZE, y + APP_TILE_SIZE, 5, i == screen.selected);
             icon(canvas, screen, app, center, y + 27, .84f);
+            text(canvas, Integer.toString(cell + 1), x + APP_TILE_SIZE - 5, y + 12,
+                9, MUTED, Paint.Align.RIGHT, 12, MEDIUM);
             String name = app == 9 ? "Android" : LauncherFolders.label(app);
             text(canvas, name, center, y + 60, 10, INK, Paint.Align.CENTER, APP_TILE_SIZE - 7, MEDIUM);
         }

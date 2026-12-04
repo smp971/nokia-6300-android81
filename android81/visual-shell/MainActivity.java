@@ -200,6 +200,10 @@ public final class MainActivity extends Activity {
     }
     public boolean dispatchKeyEvent(KeyEvent event){KeyDiagnostics.record("home",event);long start=android.os.SystemClock.elapsedRealtimeNanos();try{if(LeoActivity.isJackNavigationNoise(event)||navigationPace.consume(this,event))return true;return super.dispatchKeyEvent(event);}finally{if(event.getAction()==KeyEvent.ACTION_DOWN)UiMetrics.key(android.os.SystemClock.elapsedRealtimeNanos()-start);}}
     @Override public boolean onKeyUp(int key,KeyEvent event){
+        if(!screen.editing&&screen.grid&&launcherDigit(key)){
+            if(event.isTracking()&&!event.isCanceled())screen.selectDigit(key-KeyEvent.KEYCODE_1);
+            return true;
+        }
         if(!screen.editing&&!screen.grid&&HomeKeyPress.handles(key)){homeKeys.up(event);return true;}
         return super.onKeyUp(key,event);
     }
@@ -207,6 +211,10 @@ public final class MainActivity extends Activity {
         if(screen.editing)return screen.editorKey(key,event.getRepeatCount());
         if(!screen.grid&&HomeKeyPress.handles(key)){homeKeys.down(event);return true;}
         homeKeys.cancel();
+        if(screen.grid&&launcherDigit(key)){
+            if(event.getRepeatCount()==0)event.startTracking();
+            return true;
+        }
         if(key==KeyEvent.KEYCODE_MENU && event.getScanCode()==212) {
             if(event.getRepeatCount()==0) options();
             return true;
@@ -215,6 +223,9 @@ public final class MainActivity extends Activity {
             ? KeyEvent.KEYCODE_SOFT_RIGHT : key;
         if (screen.key(dashboardKey, event.getRepeatCount())) return true;
         return super.onKeyDown(key, event);
+    }
+    private static boolean launcherDigit(int key){
+        return key>=KeyEvent.KEYCODE_1&&key<=KeyEvent.KEYCODE_9;
     }
     private void options() {
         if(screen.grid)appOptions();
@@ -234,6 +245,10 @@ public final class MainActivity extends Activity {
         if(moveAt>=0)items.add(L.t("Mută în folder"));
         final int modeAt=!ShellMode.simple(this)?items.size():-1;
         if(modeAt>=0)items.add(LauncherFolders.enabled(this)?L.t("Meniu fără foldere"):L.t("Meniu cu foldere"));
+        final int layoutAt=items.size();
+        items.add(screen.list?L.t("Afișare grilă"):L.t("Afișare listă"));
+        final int digitsAt=screen.list?-1:items.size();
+        if(digitsAt>=0)items.add(screen.openWithDigit?L.t("1–9: doar selectează"):L.t("1–9: deschide direct"));
         items.add(ContextHelp.label());
         shellDialog(L.t("Opțiuni aplicații"),items.toArray(new String[0]),new KeypadDialog.Action(){
             public void select(int at){
@@ -245,6 +260,15 @@ public final class MainActivity extends Activity {
                 else if(at==modeAt){
                     getSharedPreferences(LauncherFolders.PREFERENCES,0).edit()
                         .putBoolean("enabled",!LauncherFolders.enabled(MainActivity.this)).apply();
+                    screen.reloadAppearance();
+                }
+                else if(at==layoutAt){
+                    getSharedPreferences("appearance",0).edit().putBoolean("list",!screen.list).apply();
+                    screen.reloadAppearance();
+                }
+                else if(at==digitsAt){
+                    getSharedPreferences("appearance",0).edit()
+                        .putBoolean("launcher-open-with-digit",!screen.openWithDigit).apply();
                     screen.reloadAppearance();
                 }
                 else ContextHelp.open(MainActivity.this, "MainActivity");
@@ -304,6 +328,7 @@ public final class MainActivity extends Activity {
         void reloadAppearance() {
             android.content.SharedPreferences appearance=getSharedPreferences("appearance",0);
             list=appearance.getBoolean("list",false);
+            openWithDigit=appearance.getBoolean("launcher-open-with-digit",false);
             rightApp=HomePersonalization.rightApp(appearance);
             if(!editing)homeLayout=new HomeCanvasLayout(MainActivity.this);
             compactClock=appearance.getBoolean("home-compact",false);showSims=appearance.getBoolean("home-sims",true);showUnread=appearance.getBoolean("home-unread",true);
@@ -324,6 +349,8 @@ public final class MainActivity extends Activity {
         boolean grid;
         int rightApp=1;
         boolean list=getSharedPreferences("appearance",MODE_PRIVATE).getBoolean("list",false);
+        boolean openWithDigit;
+        static final int PAGE_SIZE=9;
         int selected;
         int folder=LauncherFolders.ROOT;
         int[] childFocus={-1,-1,-1,-1,-1};
@@ -384,10 +411,33 @@ public final class MainActivity extends Activity {
             saveMenuFocus();folder=LauncherFolders.ROOT;selected=0;reloadMenu(entry);invalidate();return true;
         }
         void stepAppPage(int direction) {
-            if (order.length <= 9) return;
-            int pages = (order.length + 8) / 9;
-            selected = Math.floorMod(selected / 9 + direction, pages) * 9;
+            int pages = pageCount();
+            if (pages <= 1) return;
+            selected = Math.floorMod(pageIndex() + direction, pages) * PAGE_SIZE;
             invalidate();
+        }
+        int pageCount() {
+            return (order.length + PAGE_SIZE - 1) / PAGE_SIZE;
+        }
+        int pageIndex() {
+            return selected / PAGE_SIZE;
+        }
+        void selectDigit(int digit) {
+            int index = pageIndex() * PAGE_SIZE + digit;
+            if (index >= order.length) return;
+            selected = index;
+            message = "";
+            if (openWithDigit && !list) openSelected();
+            else invalidate();
+        }
+        void openSelected() {
+            int entry = focusedEntry();
+            if (LauncherFolders.isFolder(entry)) {
+                enterFolder(entry - LauncherFolders.FIRST);
+            } else if (entry >= 0) {
+                saveMenuFocus();
+                open(entry);
+            }
         }
         static final int WEATHER_FOCUS=-2;
         int shortcut=-1,homeStyle;
@@ -537,14 +587,7 @@ public final class MainActivity extends Activity {
             }
             if (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER) {
                 if (repeat == 0) {
-                    if (grid) {
-                        int entry=focusedEntry();
-                        if(LauncherFolders.isFolder(entry))enterFolder(entry-LauncherFolders.FIRST);
-                        else if(entry>=0) {
-                            saveMenuFocus();
-                            open(entry);
-                        }
-                    }
+                    if (grid) openSelected();
                     else if(shortcut==WEATHER_FOCUS)open(26);
                     else if(shortcut>=4)openCard();
                     else if(shortcut>=0)open(shortcuts[shortcut]);
@@ -554,13 +597,8 @@ public final class MainActivity extends Activity {
             }
             // Green opens the dialer only; this app never places a call.
             if (key == KeyEvent.KEYCODE_CALL) { if (repeat == 0) open(0); return true; }
-            int digit = key - KeyEvent.KEYCODE_1;
             if (grid && (key == KeyEvent.KEYCODE_STAR || key == KeyEvent.KEYCODE_POUND || key == KeyEvent.KEYCODE_0)) {
                 if (repeat == 0) stepAppPage(key == KeyEvent.KEYCODE_STAR ? -1 : 1);
-                return true;
-            }
-            if (grid && digit >= 0 && digit < 9) {
-                if(order.length>0){selected = Math.min(order.length-1,(selected/9)*9+digit); invalidate();}
                 return true;
             }
             if(!grid&&key==KeyEvent.KEYCODE_DPAD_UP){if(repeat==0)startActivity(new Intent(MainActivity.this,QuickSettingsActivity.class));return true;}

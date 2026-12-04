@@ -156,12 +156,17 @@ It retains SMS/draft data and the existing send/confirmation workflow.
 The [launcher folders update](android81/LAUNCHER-FOLDERS.md) reduces the default
 main menu from 35 to 18 entries. Tools, Organizer, Media, Internet and Advanced
 collect secondary apps; Phone, Messages and the other core apps stay direct.
-Use **Options → Move to folder** to change an app’s location. Flat-menu mode and
-all existing shortcuts remain available.
+Use **Options → Move to folder** to change an app’s location. Use **List view** or
+**Grid view** in the same menu to change the layout. The grid shows the current
+page and labels each slot **1–9**. Enable **1–9: Open directly** to launch the
+matching app or folder with one press.
 
-| Tools | Organizer | Internet |
+The numbered grid and direct-open option draw on the
+[KaiOS Android Launcher](https://github.com/juliancruzsanchez/kaiOS-android-launcher#app-drawer-all-apps).
+
+| Numbered grid | Tools folder | List view |
 | :---: | :---: | :---: |
-| <a href="android81/screenshots/launcher-folders-2026-11-25/tools.png"><img src="android81/screenshots/launcher-folders-2026-11-25/tools.png" width="170" alt="Tools folder with Calculator, Recorder, Converter, GPS, ZIP, Metronome and QR"></a> | <a href="android81/screenshots/launcher-folders-2026-11-25/organizer.png"><img src="android81/screenshots/launcher-folders-2026-11-25/organizer.png" width="170" alt="Organizer folder with Notes, Calendar, Dictionary, Study and Expenses"></a> | <a href="android81/screenshots/launcher-folders-2026-11-25/internet.png"><img src="android81/screenshots/launcher-folders-2026-11-25/internet.png" width="170" alt="Internet folder with Email, Web Apps, News and KaiSIP"></a> |
+| <a href="android81/screenshots/launcher-keys-2026-12-04/grid.png"><img src="android81/screenshots/launcher-keys-2026-12-04/grid.png" width="170" alt="Apps grid with numbered slots 1–9 and a Page 1/2 label"></a> | <a href="android81/screenshots/launcher-keys-2026-12-04/folder.png"><img src="android81/screenshots/launcher-keys-2026-12-04/folder.png" width="170" alt="Tools folder with seven numbered apps"></a> | <a href="android81/screenshots/launcher-keys-2026-12-04/list.png"><img src="android81/screenshots/launcher-keys-2026-12-04/list.png" width="170" alt="KeyShell apps displayed as a list with Camera selected"></a> |
 
 ### KeyShell, controlled from your browser
 

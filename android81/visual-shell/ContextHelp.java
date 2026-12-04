@@ -37,7 +37,7 @@ final class ContextHelp {
         if (page.contains("LongPressSettings")) return L.t("Apăsare lungă de 650 ms: 0 media, 1 căutare, * blocare, # silențios/normal. 2–9 deschid aplicația atribuită sau pregătesc contactul de apelare rapidă. Fără atribuire, 5 deschide panoul rapid. Cifrele scurte deschid Telefon, fără apel automat. Comenzile se aplică numai în dashboard, nu în aplicații sau în ecranul blocat.");
         if (page.contains("MainActivity")) {
             return L.t("Acasă: cifrele scurte deschid Telefon. 0 lung deschide media, 1 lung căutarea, 5 lung panoul rapid dacă nu are altă scurtătură sau contact atribuit. 2–9 lung păstrează scurtăturile configurate. * lung blochează tastele, # lung comută silențios/normal. Sus deschide configurările rapide, jos notificările. * scurt schimbă cardul și # scurt îl deschide. OK pe Favorite permite alegerea contactului.")
-                + "\n\n" + L.t("Aplicații: săgețile mută selecția, * / # schimbă pagina, 0 trece la pagina următoare. Tastele 1–9 aleg poziția de pe pagină. OK deschide aplicația.")
+                + "\n\n" + L.t("Aplicații: săgețile mută selecția, * / # schimbă pagina, 0 trece la pagina următoare. Tastele 1–9 aleg poziția de pe pagină. OK deschide aplicația. Din Opțiuni poți comuta între grilă și listă sau activa deschiderea directă cu 1–9 în grilă.")
                 + "\n\n" + L.t("Foldere: OK deschide folderul, Înapoi revine la meniul principal. Din Opțiuni poți muta aplicația în alt folder sau în meniul principal și poți alege meniul fără foldere.");
         }
         if (page.contains("Wallpaper")) {
