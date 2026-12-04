@@ -1,7 +1,10 @@
 package ro.leo.visual;
 
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.drawable.Drawable;
@@ -13,6 +16,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import ro.leo.i18n.L;
 
@@ -22,6 +26,18 @@ public final class AndroidAppsActivity extends LeoActivity {
     private int selected;
     private volatile int generation;
     private boolean showHidden, favoritesOnly;
+    private boolean packagesChanged = true;
+    private Set<String> loadedFavorites, loadedHidden;
+    private Locale loadedLocale;
+
+    private final BroadcastReceiver packageChanges = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (Intent.ACTION_PACKAGE_REMOVED.equals(intent.getAction())
+                    && intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return;
+            packagesChanged = true;
+            if (uiActive) reload();
+        }
+    };
 
     private static final class Entry {
         ComponentName component;
@@ -40,15 +56,27 @@ public final class AndroidAppsActivity extends LeoActivity {
             showHidden = state.getBoolean("showHidden");
             favoritesOnly = state.getBoolean("favoritesOnly");
         }
+        IntentFilter packages = new IntentFilter(Intent.ACTION_PACKAGE_ADDED);
+        packages.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        packages.addAction(Intent.ACTION_PACKAGE_CHANGED);
+        packages.addDataScheme("package");
+        registerReceiver(packageChanges, packages);
+        IntentFilter storage = new IntentFilter(Intent.ACTION_EXTERNAL_APPLICATIONS_AVAILABLE);
+        storage.addAction(Intent.ACTION_EXTERNAL_APPLICATIONS_UNAVAILABLE);
+        registerReceiver(packageChanges, storage);
     }
 
     protected void onResume() {
         super.onResume();
-        reload();
+        if (packagesChanged || !stored("favorites").equals(loadedFavorites)
+                || !stored("hidden").equals(loadedHidden) || !L.locale().equals(loadedLocale)) {
+            reload();
+        }
     }
 
     protected void onDestroy() {
         generation++;
+        unregisterReceiver(packageChanges);
         super.onDestroy();
     }
 
@@ -64,13 +92,18 @@ public final class AndroidAppsActivity extends LeoActivity {
         final ComponentName previous = apps.isEmpty() ? null : apps.get(selected).component;
         final Set<String> favorites = new HashSet<>(stored("favorites"));
         final Set<String> hidden = new HashSet<>(stored("hidden"));
+        final Locale locale = L.locale();
+        packagesChanged = false;
+        loadedFavorites = favorites;
+        loadedHidden = hidden;
+        loadedLocale = locale;
         final boolean includeHidden = showHidden, onlyFavorites = favoritesOnly;
         loading(L.t("Aplicații Android"));
         worker.execute(new Runnable() {
             public void run() {
                 if (request != generation) return;
                 try {
-                    final List<Entry> found = findApps(favorites, hidden, includeHidden, onlyFavorites);
+                    final List<Entry> found = findApps(favorites, hidden, includeHidden, onlyFavorites, locale);
                     ui(new Runnable() {
                         public void run() {
                             if (request != generation) return;
@@ -89,6 +122,7 @@ public final class AndroidAppsActivity extends LeoActivity {
                     ui(new Runnable() {
                         public void run() {
                             if (request != generation) return;
+                            packagesChanged = true;
                             errorPage(L.t("Aplicații Android"), L.t("Nicio aplicație disponibilă"),
                                     new Runnable() { public void run() { reload(); } });
                         }
@@ -99,7 +133,7 @@ public final class AndroidAppsActivity extends LeoActivity {
     }
 
     private List<Entry> findApps(final Set<String> favorites, Set<String> hidden,
-                                 boolean includeHidden, boolean onlyFavorites) {
+                                 boolean includeHidden, boolean onlyFavorites, Locale locale) {
         PackageManager manager = getPackageManager();
         HashSet<String> homePackages = new HashSet<>();
         for (ResolveInfo home : manager.queryIntentActivities(
@@ -123,7 +157,7 @@ public final class AndroidAppsActivity extends LeoActivity {
             item.icon = info.loadIcon(manager);
             found.add(item);
         }
-        final Collator collator = Collator.getInstance(L.locale());
+        final Collator collator = Collator.getInstance(locale);
         Collections.sort(found, new Comparator<Entry>() {
             public int compare(Entry a, Entry b) {
                 boolean first = favorites.contains(a.component.flattenToString());

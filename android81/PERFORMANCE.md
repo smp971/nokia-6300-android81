@@ -1,4 +1,22 @@
-# Leo performance investigation, 17 October 2026
+# KeyShell performance investigation
+
+## Memory and Android Apps · 5 December 2026
+
+The internal Android installation on TA-1286 reports 390,200 KiB of usable RAM
+and 256 MiB provisioned for compressed zram swap. At rest, about 127 MiB in swap
+occupied around 29 MiB of physical RAM. During repeated WhatsApp launches, the
+lowest observed free swap was about 41 MiB.
+
+Cold-process starts reported 4.51 s and 3.23 s with swappiness at 100, and
+3.37 s and 3.33 s at 80. The second test at 100 was the fastest.
+The trial retained swappiness 100 and the existing 256 MiB zram size.
+
+KeyShell's **Android Apps** page reuses its loaded list when returning from an
+app. It refreshes on package or volume changes, changed filters or favorites,
+and locale changes. This avoids querying packages and decoding their icons on
+every return. The selection and scroll position stay with the living page.
+
+## Graphics and startup · 17 October 2026
 
 Measured on the internal Android installation, with both radio services running.
 Private captures remain under ignored `output/`; they are not suitable for GitHub.
