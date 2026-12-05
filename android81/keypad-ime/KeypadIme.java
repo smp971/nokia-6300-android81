@@ -1,16 +1,19 @@
 package ro.leo.keypad;
-import ro.leo.i18n.L;
 
 import android.inputmethodservice.InputMethodService;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.util.SparseBooleanArray;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import java.util.Locale;
 
@@ -18,9 +21,10 @@ import java.util.Locale;
 public final class KeypadIme extends InputMethodService {
     private static final String[] LETTERS={" ",".,?!'\"-:;@1","abcăâ2","def3","ghiî4","jkl5","mno6","pqrsș7","tuvț8","wxyz9"};
     private static final String SYMBOLS=".,?!@-_/:;()*+=#";
+    private static final String[] MODE_LABELS={"abc","ABC","123","T9","T9 ABC"};
     private final Handler handler=new Handler();
     private final SparseBooleanArray consumed=new SparseBooleanArray();
-    private TextView strip;
+    private TextView modeIndicator;
     private int pending=-1, index, mode, inputClass,commitDelay=850;
     private boolean editing;
     private boolean password;
@@ -34,10 +38,41 @@ public final class KeypadIme extends InputMethodService {
 
     public View onCreateInputView() {
         ro.leo.i18n.Language.sync(this);
-        strip=new TextView(this); strip.setTextSize(12); strip.setTextColor(Color.WHITE);
-        strip.setBackgroundColor(0xff20162f); strip.setGravity(Gravity.CENTER);
-        int padding=(int)(5*getResources().getDisplayMetrics().density);
-        strip.setPadding(2,padding,2,padding); updateStrip(); return strip;
+        getWindow().getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        FrameLayout corner = new FrameLayout(this);
+        modeIndicator = new TextView(this);
+        modeIndicator.setTextSize(13);
+        modeIndicator.setTextColor(Color.WHITE);
+        modeIndicator.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        modeIndicator.setGravity(Gravity.CENTER);
+        modeIndicator.setSingleLine(true);
+        modeIndicator.setPadding(dp(7), dp(3), dp(7), dp(3));
+        GradientDrawable border = new GradientDrawable();
+        border.setColor(0xf020162f);
+        border.setCornerRadius(dp(5));
+        border.setStroke(dp(1), 0xffc7b1ee);
+        modeIndicator.setBackground(border);
+        FrameLayout.LayoutParams position = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.END | Gravity.BOTTOM);
+        position.setMarginEnd(dp(6));
+        // Leave the physical softkey labels visible below the indicator.
+        position.bottomMargin = dp(34);
+        corner.addView(modeIndicator, position);
+        updateIndicator();
+        return corner;
+    }
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    @Override public void onComputeInsets(Insets insets) {
+        // The badge is read-only and occupies only a corner of the current editor.
+        int bottom = getWindow().getWindow().getDecorView().getHeight();
+        insets.contentTopInsets = bottom;
+        insets.visibleTopInsets = bottom;
+        insets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION;
+        insets.touchableRegion.setEmpty();
     }
     public boolean onEvaluateFullscreenMode() { return false; }
     public boolean onEvaluateInputViewShown() { return true; }
@@ -53,22 +88,28 @@ public final class KeypadIme extends InputMethodService {
         commitDelay=Math.max(400,Math.min(1500,android.provider.Settings.Secure.getInt(getContentResolver(),"leo_keypad_multitap_ms",850)));
         personal.load(getSharedPreferences("personal-words",0).getString("words",""));cachedSequence=null;
         learn=learningAllowed(info)&&android.provider.Settings.Secure.getInt(getContentResolver(),"leo_keypad_learn_choices",0)==1;
-        capsMode=info.inputType&(InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|InputType.TYPE_TEXT_FLAG_CAP_WORDS|InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);capitalizeSentence=false;editing=inputClass!=InputType.TYPE_NULL; updateStrip();
+        capsMode=info.inputType&(InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|InputType.TYPE_TEXT_FLAG_CAP_WORDS|InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);capitalizeSentence=false;editing=inputClass!=InputType.TYPE_NULL; updateIndicator();
     }
     static boolean learningAllowed(EditorInfo info){int type=info.inputType&InputType.TYPE_MASK_CLASS,v=info.inputType&InputType.TYPE_MASK_VARIATION;if(type!=InputType.TYPE_CLASS_TEXT||(info.imeOptions&EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING)!=0||(info.inputType&InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)!=0)return false;return v!=InputType.TYPE_TEXT_VARIATION_PASSWORD&&v!=InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD&&v!=InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD&&v!=InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS&&v!=InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS&&v!=InputType.TYPE_TEXT_VARIATION_URI;}
     public void onFinishInput() { finishLetter(); editing=false; super.onFinishInput(); }
     public void onDestroy() { handler.removeCallbacks(commit); super.onDestroy(); }
-    private void updateStrip() {
-        if(strip!=null) strip.setText(inputClass==InputType.TYPE_CLASS_PHONE || inputClass==InputType.TYPE_CLASS_NUMBER
-            || inputClass==InputType.TYPE_CLASS_DATETIME ? "123 · Taste numerice"
-            : (mode==0?"abc":mode==1?"ABC":mode==2?"123":mode==3?"T9":"T9 ABC")+" · # mod · "+(sequence.isEmpty()?L.t("0 spațiu"):suggestion()+" · "+(candidate%suggestions().size()+1)+"/"+suggestions().size()+L.t(" · * următor / ținut: anterior")));
+    private void updateIndicator() {
+        if (modeIndicator == null) return;
+        boolean numeric = inputClass == InputType.TYPE_CLASS_PHONE || inputClass == InputType.TYPE_CLASS_NUMBER
+            || inputClass == InputType.TYPE_CLASS_DATETIME;
+        String label = numeric ? "123" : MODE_LABELS[mode];
+        if (!numeric && !sequence.isEmpty()) {
+            int count = suggestions().size();
+            if (count > 1) label += " · " + (candidate % count + 1) + "/" + count;
+        }
+        if (!TextUtils.equals(modeIndicator.getText(), label)) modeIndicator.setText(label);
     }
     private java.util.List<String> suggestions(){if(!sequence.equals(cachedSequence)){cachedWords=personal.candidates(sequence);cachedSequence=sequence;}return cachedWords;}
     private String suggestion() { java.util.List<String> words=suggestions();if(words.isEmpty())return "";String word=words.get(candidate%words.size());return PredictiveDictionary.cased(word,mode,capitalizeSentence); }
     private void predict(int digit) {
         if(sequence.length()>=32) finishLetter();
         if(sequence.isEmpty()){InputConnection c=getCurrentInputConnection();capitalizeSentence=capsMode!=0&&c!=null&&c.getCursorCapsMode(capsMode)!=0;}
-        sequence+=(char)('0'+digit);candidate=0;getCurrentInputConnection().setComposingText(suggestion(),1);updateStrip();
+        sequence+=(char)('0'+digit);candidate=0;getCurrentInputConnection().setComposingText(suggestion(),1);updateIndicator();
     }
     private void finishLetter() {
         handler.removeCallbacks(commit);
@@ -77,7 +118,7 @@ public final class KeypadIme extends InputMethodService {
             if(learn&&!sequence.isEmpty()&&personal.add(suggestion())){getSharedPreferences("personal-words",0).edit().putString("words",personal.save()).apply();cachedSequence=null;}
             connection.finishComposingText();
         }
-        pending=-1; index=0; sequence=""; candidate=0; updateStrip();
+        pending=-1; index=0; sequence=""; candidate=0; updateIndicator();
     }
     private void letter(int digit) {
         InputConnection connection=getCurrentInputConnection(); if(connection==null) return;
@@ -98,7 +139,7 @@ public final class KeypadIme extends InputMethodService {
     private void erase() {
         InputConnection connection=getCurrentInputConnection(); if(connection==null) return;
         handler.removeCallbacks(commit);
-        if(!sequence.isEmpty()) { sequence=sequence.substring(0,sequence.length()-1);candidate=0;connection.setComposingText(suggestion(),1);if(sequence.isEmpty())connection.finishComposingText();updateStrip(); }
+        if(!sequence.isEmpty()) { sequence=sequence.substring(0,sequence.length()-1);candidate=0;connection.setComposingText(suggestion(),1);if(sequence.isEmpty())connection.finishComposingText();updateIndicator(); }
         else if(pending!=-1) { connection.setComposingText("",1); connection.finishComposingText(); pending=-1; index=0; }
         else {
             CharSequence selected=connection.getSelectedText(0);
@@ -121,14 +162,14 @@ public final class KeypadIme extends InputMethodService {
         boolean enter=key==KeyEvent.KEYCODE_DPAD_CENTER || key==KeyEvent.KEYCODE_ENTER;
         if(digit>=0 || key==KeyEvent.KEYCODE_POUND || key==KeyEvent.KEYCODE_STAR || erase || enter) {
             consumed.put(key,true);
-            if(event.getRepeatCount()>0) { if(erase) erase();else if(event.getRepeatCount()==1&&key==KeyEvent.KEYCODE_STAR&&mode>=3&&!sequence.isEmpty()){candidate=Math.floorMod(candidate-2,suggestions().size());getCurrentInputConnection().setComposingText(suggestion(),1);updateStrip();}return true; }
+            if(event.getRepeatCount()>0) { if(erase) erase();else if(event.getRepeatCount()==1&&key==KeyEvent.KEYCODE_STAR&&mode>=3&&!sequence.isEmpty()){candidate=Math.floorMod(candidate-2,suggestions().size());getCurrentInputConnection().setComposingText(suggestion(),1);updateIndicator();}return true; }
             InputConnection connection=getCurrentInputConnection();
             if(erase) erase();
-            else if(key==KeyEvent.KEYCODE_POUND) { finishLetter(); mode=(mode+1)%(password?3:5);if(!password)getSharedPreferences("keypad",0).edit().putInt("mode",mode).apply();updateStrip(); }
+            else if(key==KeyEvent.KEYCODE_POUND) { finishLetter(); mode=(mode+1)%(password?3:5);if(!password)getSharedPreferences("keypad",0).edit().putInt("mode",mode).apply();updateIndicator(); }
             else if(enter) {
                 if(pending!=-1 || !sequence.isEmpty()) finishLetter();
                 else if(!sendDefaultEditorAction(true)) connection.commitText("\n",1);
-            } else if(key==KeyEvent.KEYCODE_STAR && mode>=3 && !sequence.isEmpty()) { candidate++;connection.setComposingText(suggestion(),1);updateStrip(); }
+            } else if(key==KeyEvent.KEYCODE_STAR && mode>=3 && !sequence.isEmpty()) { candidate++;connection.setComposingText(suggestion(),1);updateIndicator(); }
             else if(key==KeyEvent.KEYCODE_STAR && mode!=2) { if(mode>=3)finishLetter();letter(10); }
             else if(mode==2) { finishLetter(); connection.commitText(digit>=0?String.valueOf((char)('0'+digit)):"*",1); }
             else if(digit==0) { finishLetter(); connection.commitText(" ",1); }
