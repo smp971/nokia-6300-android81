@@ -2,6 +2,40 @@
 
 **Nokia 6300 4G TA-1286 · target geometry for development unit 695d**
 
+## December 5 ROM
+
+1. Start the matching **KeyShell Recovery** from the December 5 release. If
+   you are starting from stock, extract `keyshell-qfil-recovery-20261205.zip`
+   and use its programmer and XML files. Verify the image against its
+   included manifest. Keep **Erase All Before Download** disabled.
+2. Extract `keyshell-microsd-20261205.zip` at the card root. It places the ROM
+   ZIP and verified original backups where Recovery expects them. If the
+   originals are already in `LeoRecovery/stock-backups/`, copy
+   `keyshell-rom-android81-ta1286-20261205.zip` into `LeoRecovery/packages/`.
+   Keep the ROM file zipped.
+3. Open **Install → Install from SD → Android + KeyShell**.
+
+| Destination | Finish the installation |
+| --- | --- |
+| **Install to eMMC** | Back up internal data. Leave about 3.3 GiB free on the card after copying the ZIP. Unmount System and Data in Recovery, then choose **Review install → Erase & install**. After verification, choose **Boot internal OS**. |
+| **Prepare on microSD** | Leave about 1.4 GiB free and use a card without an existing `LeoAndroid/` profile. Choose **Create SD images**, then **Boot and power → Boot Leo from SD**. A normal restart returns to the internal OS. |
+
+Use the ROM and Recovery from the same release. The QFIL loader and hardware
+installation for this build remain to be tested. [December 5 downloads](https://github.com/smp971/nokia-6300-android81/releases/tag/keyshell-rom-20261205)
+
+To rebuild the ROM on a Windows PC with Debian in WSL, supply the existing
+approved November clean ROM and the two newly built, signed APKs.
+
+```powershell
+python android81/build-keyshell-rom.py --base .\november-rom.zip --visual .\keyshell.apk --keypad .\keypad.apk --output .\keyshell-rom.zip
+```
+
+The builder checks the signed APK identities, their readback from System,
+the ext4 image and the complete ZIP. Generate a matching Recovery catalog
+when the ROM's bytes or filename change.
+
+## November reference kit
+
 This kit pairs the 16 November Unified Recovery with its exact internal ROM and
 external Android images. The 2 December KeyShell APK is a separate app update.
 The QFIL package was verified on the PC. Loader acceptance and the combined

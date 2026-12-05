@@ -341,7 +341,21 @@ A standalone, keypad-operated recovery for the **Nokia 6300 4G TA-1286**.
 Use the D-pad and OK to install a system, prepare or boot a microSD profile,
 back up or restore partitions, and review recovery logs.
 
-[Download the ARM candidate](https://github.com/smp971/nokia-6300-android81/releases/download/leo-dual-install-20261203/keyshell-recovery-candidate-20261203.zip) ·
+### December 5 clean ROM
+
+The Android 8.1 ROM now includes the numbered KeyShell launcher and the
+updated keypad IME with the corner typing indicator. Put the ROM ZIP in
+`LeoRecovery/packages/` or extract the microSD kit to the card root. In the
+matched Recovery, choose **Install → Install from SD → Android + KeyShell**.
+Choose **Install to eMMC** for a clean install that erases internal data or
+**Prepare on microSD** for a separate Android profile. This package targets
+the TA-1286 development unit with device ID `695d`.
+[ROM, microSD kit and matching Recovery downloads](https://github.com/smp971/nokia-6300-android81/releases/tag/keyshell-rom-20261205) ·
+[Installation steps](android81/QUICK-INSTALL.md#december-5-rom)
+
+### December 3 Recovery reference
+
+[Download the December 3 ARM candidate](https://github.com/smp971/nokia-6300-android81/releases/download/leo-dual-install-20261203/keyshell-recovery-candidate-20261203.zip) ·
 [Recovery guide](android81/LEO-RECOVERY.md) ·
 [Public ROM ZIPs, images and checksums](https://github.com/smp971/nokia-6300-android81/releases/tag/leo-dual-install-20261203)
 
