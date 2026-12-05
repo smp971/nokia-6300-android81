@@ -81,11 +81,18 @@ public final class KeypadIme extends InputMethodService {
     }
     private void letter(int digit) {
         InputConnection connection=getCurrentInputConnection(); if(connection==null) return;
-        if(pending==digit) index++; else { finishLetter(); pending=digit; index=0; }
-        String letters=digit==10?SYMBOLS:LETTERS[digit];
-        String text=letters.substring(index%letters.length(), index%letters.length()+1);
-        if(mode==1) text=text.toUpperCase(new Locale("ro"));
-        connection.setComposingText(text,1);
+        // A selection update between finishing the old letter and composing the
+        // new one can clear the new pending tap when the editor delivers it.
+        boolean grouped = pending != -1 && pending != digit && connection.beginBatchEdit();
+        try {
+            if(pending==digit) index++; else { finishLetter(); pending=digit; index=0; }
+            String letters=digit==10?SYMBOLS:LETTERS[digit];
+            String text=letters.substring(index%letters.length(), index%letters.length()+1);
+            if(mode==1) text=text.toUpperCase(new Locale("ro"));
+            connection.setComposingText(text,1);
+        } finally {
+            if (grouped) connection.endBatchEdit();
+        }
         handler.removeCallbacks(commit); handler.postDelayed(commit,commitDelay);
     }
     private void erase() {
