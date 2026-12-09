@@ -127,12 +127,12 @@ public final class KeyShellDailyUiTests extends Instrumentation {
         theme.edit().putInt("app-theme-BrowserActivity",2).commit();launch(BrowserHubActivity.class);
         check(AccessibilityPrefs.contrast(page)||page.palette.background==new Appearance.Palette(Appearance.COLORS[2]).background,"hub inherits the existing browser-specific theme");close();
         android.content.SharedPreferences.Editor restore=theme.edit();if(had)restore.putInt("app-theme-BrowserActivity",before);else restore.remove("app-theme-BrowserActivity");restore.commit();
-        launch(BrowserHubActivity.class);check(list().getCount()>=6,"browser choices and shared records stay available");
-        check(((BrowserHubActivity)page).operaAvailable(),"official installed Opera launcher detected");
-        try{Intent web=((BrowserHubActivity)page).operaIntent("https://example.org/");check(web!=null&&Intent.ACTION_VIEW.equals(web.getAction())&&"https://example.org/".equals(web.getDataString()),"web URL intent preserves address");check(!web.getComponent().equals(getTargetContext().getPackageManager().getLaunchIntentForPackage(BrowserHubActivity.OPERA).getComponent()),"URL uses Opera HTTP handler rather than its launcher alias");}catch(IOException invalid){throw new RuntimeException(invalid);}
+        launch(BrowserHubActivity.class);check(list().getCount()>=5,"browser choices and shared records stay available");
         shot("browser");
         ui(new Runnable(){public void run(){call(page,"address",new Class<?>[]{});}});waitForIdleSync();
         final ArrayList<EditText> first=new ArrayList<>();collectEditors(page.root,first);check(first.size()==1,"native address editor available");
+        android.widget.Spinner provider=(android.widget.Spinner)field(page,"provider");
+        check(provider.getCount()==2&&provider.getSelectedItemPosition()==0,"graphical browser is the default with text mode available");
         ui(new Runnable(){public void run(){first.get(0).setText("example.org");page.onBackPressed();call(page,"address",new Class<?>[]{});}});waitForIdleSync();
         final ArrayList<EditText> restored=new ArrayList<>();collectEditors(page.root,restored);check(restored.get(0).getText().toString().equals("example.org"),"address retained after returning");
         ui(new Runnable(){public void run(){restored.get(0).setText("file:///sdcard/private.txt");page.left.run();}});waitForIdleSync();

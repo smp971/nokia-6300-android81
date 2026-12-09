@@ -75,7 +75,7 @@ The music player has a silent preview. Radio and the recorder are idle.
 
 | Browser hub | Graphical page · local | Terminal · real command |
 | :---: | :---: | :---: |
-| <a href="android81/screenshots/ui-audit-2026-12-02/browser-hub.png"><img src="android81/screenshots/ui-audit-2026-12-02/browser-hub.png" width="220" alt="Browser hub with graphical browsing, text mode, bookmarks and optional Opera Mini"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/browser-local.png"><img src="android81/screenshots/ui-audit-2026-12-02/browser-local.png" width="220" alt="Software-rendered graphical browser with visible keypad cursor and a loopback HTML page"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/terminal.png"><img src="android81/screenshots/ui-audit-2026-12-02/terminal.png" width="220" alt="Native terminal displaying the actual ARM architecture returned by uname -m"></a> |
+| <a href="android81/screenshots/browser-2026-12-09/browser-hub.png"><img src="android81/screenshots/browser-2026-12-09/browser-hub.png" width="220" alt="Browser hub with graphical browsing, last-page continuation, favorites, history and text mode"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/browser-local.png"><img src="android81/screenshots/ui-audit-2026-12-02/browser-local.png" width="220" alt="Software-rendered graphical browser with visible keypad cursor and a loopback HTML page"></a> | <a href="android81/screenshots/ui-audit-2026-12-02/terminal.png"><img src="android81/screenshots/ui-audit-2026-12-02/terminal.png" width="220" alt="Native terminal displaying the actual ARM architecture returned by uname -m"></a> |
 
 | Files · owned fixture | Gallery · Gaia samples | Recorder · idle |
 | :---: | :---: | :---: |
@@ -270,7 +270,7 @@ the original package identity, signer and installation decisions.
 | **Power / suspend** | First valid unplug trial: **4 h 22 min**, **94.9% suspended**, battery **99% → 98%**, with Opera stopped. Native screen wake: **0.34 s vs 1.64 s** on USB. Repeat longer discharge and keypad wake after prolonged unplugged suspend before claiming daily autonomy. [Recorded trial](android81/POWER-WAKE-J2ME.md#battery-trial-2026-11-23) · [Keypad wake/unlock follow-up](android81/KEYPAD-WAKE-UNLOCK.md) |
 | **Modem / calling** | Broader carrier-call, DTMF, handover, Bluetooth HFP and VoWiFi checks; independent second-stack LTE/IMS evidence before any dual-VoLTE claim. |
 | **USB** | Resolve the intermittent reconnect behavior and complete real MTP transition trials. |
-| **Modern websites** | Assess a compatible newer WebView and repeat cursor/editor/media tests. The current selected provider is WebView 61.0.3163.98. Opera Mini is an optional external integration. |
+| **Modern websites** | Assess a compatible newer WebView and repeat cursor/editor/media tests. The current selected provider is WebView 61.0.3163.98. See the [external browser trials](android81/KEYSHELL-WEB-BROWSER.md#firefox-trial). |
 | **Hardware completeness** | Verify a real GPS fix; finish camera video and test more camera/audio interruptions and removable-storage failures. |
 | **Messaging / language** | MMS is absent. Add English T9 coverage and expand application/editor compatibility. |
 | **Recovery / other devices** | Complete a verified stock-return run and recovery-only QFIL trial; validate SD radio services and investigate Nokia 8000 / other variants separately. |

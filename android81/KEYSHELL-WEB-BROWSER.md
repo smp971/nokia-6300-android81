@@ -1,8 +1,8 @@
 # KeyShell web browser
 
 Catalog ID **19** opens the native **Browser** hub. It offers the graphical
-browser, the existing text reader, address/search entry and optional Opera Mini
-integration. Existing shortcuts, favorites and text-reader storage keep their
+browser, the existing text reader and address/search entry.
+Existing shortcuts, favorites and text-reader storage keep their
 meaning. The hub and graphical page inherit the existing Browser-specific
 theme override. Address entry includes **Open with** selection and retains a draft
 when returning to the hub.
@@ -74,12 +74,19 @@ APK      e901f7da2cc293a00e001124e616755ddab4d0ada45eb82d99c5701448b869e0
 Signer   57acbc525f1b2ebd19196cd6f014397cc910fd18841e0ae850febc3e1e593ff2
 ```
 
-On this port, onboarding opened but the main browser remained at its loading
-logo. It is an optional compatibility experiment, not the validated browsing
-path. Default-browser selection and optional data collection were skipped,
-and the app was stopped after the trial. The graphical browser and text reader
-work independently. Opera URL handoff resolves its HTTP `VIEW` handler instead
-of reusing its launcher alias.
+On the Nokia 6300 4G, the main browser stayed at its loading logo after onboarding.
+Opera Mini was removed from the reference handset and the Browser hub.
+
+## Firefox trial
+
+The official ARMv7 builds of Firefox 162.0 and Firefox Focus 162.0 installed on
+Android 8.1. Firefox received the local HTML fixture but displayed a blank page
+with either renderer configuration. Firefox Focus reached its welcome screen,
+then its foreground process exited before it displayed the fixture. The
+integrated browser rendered an HTTPS page on the same handset and remains the
+default browsing path.
+[Firefox archive](https://archive.mozilla.org/pub/fenix/releases/162.0/android/fenix-162.0-android-armeabi-v7a/) ·
+[Firefox Focus archive](https://archive.mozilla.org/pub/focus/releases/162.0/android/focus-162.0-android-armeabi-v7a/)
 
 ## Validation
 
