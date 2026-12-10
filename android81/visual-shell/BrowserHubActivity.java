@@ -1,5 +1,6 @@
 package ro.leo.visual;
 
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -16,6 +17,7 @@ import ro.leo.i18n.L;
 
 /** Native keypad entry to the graphical browser and text reader. */
 public final class BrowserHubActivity extends LeoActivity {
+    static final String FIREFOX = "org.mozilla.firefox";
     private String address="";
     private int selected;
     private EditText editor;
@@ -31,15 +33,19 @@ public final class BrowserHubActivity extends LeoActivity {
         if(state!=null&&state.getBoolean("editing",false)||state==null&&getIntent().getBooleanExtra("edit_address",false))address();else if("bookmarks".equals(stored)||"history".equals(stored))stored(stored);else home();
     }
     protected void onSaveInstanceState(Bundle state){state.putString("address",editor==null?address:editor.getText().toString());state.putInt("selected",selected);state.putBoolean("editing",form);state.putString("stored",storedKey);state.putInt("engine",provider==null?engine:provider.getSelectedItemPosition());super.onSaveInstanceState(state);}
+    boolean firefoxAvailable() {
+        return getPackageManager().getLaunchIntentForPackage(FIREFOX) != null;
+    }
     private void home(){
         editor=null;provider=null;storedKey=null;hub=true;final Bundle saved=BrowserStore.snapshot(this);
         final ArrayList<Integer> ids=new ArrayList<>();ArrayList<String> labels=new ArrayList<>();
         ids.add(0);labels.add(L.t("Browser web\nAdresă / căutare"));
         if(WebBrowserActivity.allowed(saved.getString("last-url",""))){ids.add(4);labels.add(L.t("Continuă ultima pagină")+"\n"+saved.getString("last-title",saved.getString("last-url")));}
         ids.add(5);labels.add(L.t("Favorite"));ids.add(6);labels.add(L.t("Istoric"));ids.add(1);labels.add(L.t("Mod text\nCitire simplă din taste"));
+        if(firefoxAvailable()){ids.add(2);labels.add("Firefox\n"+L.t("Browser extern"));}
         ids.add(3);labels.add(L.t("Ajutor"));
         list(L.t("Browser"),labels,Math.max(0,ids.indexOf(selected)),
-            new Choice(){public void pick(int index){selected=ids.get(index);if(selected==0){engine=0;address();}else if(selected==1)openText(null);else if(selected==4)startActivity(new Intent(BrowserHubActivity.this,WebBrowserActivity.class).setData(Uri.parse(saved.getString("last-url"))).putExtra("resume_page",true).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));else if(selected==5||selected==6)stored(selected==5?"bookmarks":"history");else help();}},
+            new Choice(){public void pick(int index){selected=ids.get(index);if(selected==0){engine=0;address();}else if(selected==1)openText(null);else if(selected==2)openFirefox(null);else if(selected==4)startActivity(new Intent(BrowserHubActivity.this,WebBrowserActivity.class).setData(Uri.parse(saved.getString("last-url"))).putExtra("resume_page",true).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));else if(selected==5||selected==6)stored(selected==5?"bookmarks":"history");else help();}},
             L.t("Adresă"),new Runnable(){public void run(){address();}});
     }
     private void stored(final String key){
@@ -60,21 +66,34 @@ public final class BrowserHubActivity extends LeoActivity {
         final EditText input=field(fields,L.t("URL sau cuvinte"),address,InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
         editor=input;
         provider=new KeypadSpinner(this);provider.setPrompt(L.t("Deschide cu"));
-        String[] choices={L.t("Web integrat"),L.t("Mod text")};
-        provider.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,choices));provider.setSelection(engine==1?1:0);
+        String[] choices=firefoxAvailable()?new String[]{L.t("Web integrat"),L.t("Mod text"),"Firefox"}:new String[]{L.t("Web integrat"),L.t("Mod text")};
+        provider.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,choices));provider.setSelection(engine>=0&&engine<choices.length?engine:0);
         fields.addView(text(L.t("Deschide cu"),15));fields.addView(provider);
-        left=new Runnable(){public void run(){try{address=input.getText().toString();String url=BrowserRules.address(address);engine=provider.getSelectedItemPosition();if(engine==1)openText(url);else openWeb(url);}catch(IOException invalid){notice(L.t("Adresă invalidă"));}}};
+        left=new Runnable(){public void run(){try{address=input.getText().toString();String url=BrowserRules.address(address);engine=provider.getSelectedItemPosition();if(engine==2)openFirefox(url);else if(engine==1)openText(url);else openWeb(url);}catch(IOException invalid){notice(L.t("Adresă invalidă"));}}};
         back=new Runnable(){public void run(){address=input.getText().toString();engine=provider.getSelectedItemPosition();home();}};
         footer(L.t("Deschide"),"Editor",L.t("Șterge"));input.requestFocus();
+    }
+    Intent firefoxIntent(String url) {
+        if(url==null) return getPackageManager().getLaunchIntentForPackage(FIREFOX);
+        return new Intent(Intent.ACTION_VIEW,Uri.parse(url)).setPackage(FIREFOX)
+            .addCategory(Intent.CATEGORY_BROWSABLE);
+    }
+    private void openFirefox(String url) {
+        Intent intent=firefoxIntent(url);
+        if(intent==null){notice(L.t("Aplicație indisponibilă"));return;}
+        try{startActivity(intent);}
+        catch(ActivityNotFoundException|SecurityException unavailable){notice(L.t("Nu se poate deschide"));}
     }
     private void openWeb(String url){startActivity(new Intent(this,WebBrowserActivity.class).setData(Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));}
     private void openText(String url){Intent intent=new Intent(this,BrowserActivity.class);if(url!=null)intent.setData(Uri.parse(url));startActivity(intent);}
     private void help(){
         hub=false;
-        list(L.t("Ajutor Browser"),Arrays.asList(L.t("Browser web\nPagini cu imagini în interfața KeyShell."),
+        ArrayList<String> rows=new ArrayList<>(Arrays.asList(L.t("Browser web\nPagini cu imagini în interfața KeyShell."),
             L.t("Adresă / căutare\nDeschide un site sau caută cuvintele introduse."),
             L.t("Cursor în pagină\nSăgețile mișcă, OK apasă. La margini derulează. # comută cursorul; în editor folosește Opțiuni → Cursor."),
-            L.t("Mod text\nLinkuri și text mai mare, fără JavaScript.")),0,new Choice(){public void pick(int index){}},"",null);
+            L.t("Mod text\nLinkuri și text mai mare, fără JavaScript.")));
+        if(firefoxAvailable())rows.add(L.t("Firefox\nSăgeți pentru cursor, OK pentru clic, * pentru derulare. # oprește cursorul. Meniu → Mouse din taste îl pornește din nou."));
+        list(L.t("Ajutor Browser"),rows,0,new Choice(){public void pick(int index){}},"",null);
         back=new Runnable(){public void run(){home();}};
     }
 }

@@ -1,7 +1,7 @@
 # KeyShell web browser
 
 Catalog ID **19** opens the native **Browser** hub. It offers the graphical
-browser, the existing text reader and address/search entry.
+browser, the existing text reader, address/search entry and optional Firefox.
 Existing shortcuts, favorites and text-reader storage keep their
 meaning. The hub and graphical page inherit the existing Browser-specific
 theme override. Address entry includes **Open with** selection and retains a draft
@@ -79,12 +79,22 @@ Opera Mini was removed from the reference handset and the Browser hub.
 
 ## Firefox trial
 
+Firefox 62.0.3 for ARMv7 is available as a separate, signed APK. It rendered
+the local browser fixture and Example Domain over HTTPS on the Nokia 6300 4G.
+The physical keypad clicked a page control and entered text in an HTML field.
+The APK is 40 MB. KeyShell
+offers Firefox in the Browser hub and the **Open with** selector when the
+app is installed. The integrated browser remains the default.
+[Mozilla release archive](https://archive.mozilla.org/pub/mobile/releases/62.0.3/android-api-16/multi/)
+
+In Firefox, the KeyShell cursor starts automatically. D-pad moves it, OK clicks,
+and `*` switches to scrolling. To use the arrows to edit text in a web field,
+press `#` to turn the cursor off. **Menu → Keypad mouse** turns it back on.
+
 The official ARMv7 builds of Firefox 162.0 and Firefox Focus 162.0 installed on
 Android 8.1. Firefox received the local HTML fixture but displayed a blank page
 with either renderer configuration. Firefox Focus reached its welcome screen,
-then its foreground process exited before it displayed the fixture. The
-integrated browser rendered an HTTPS page on the same handset and remains the
-default browsing path.
+then its foreground process exited before it displayed the fixture.
 [Firefox archive](https://archive.mozilla.org/pub/fenix/releases/162.0/android/fenix-162.0-android-armeabi-v7a/) ·
 [Firefox Focus archive](https://archive.mozilla.org/pub/focus/releases/162.0/android/focus-162.0-android-armeabi-v7a/)
 

@@ -128,11 +128,14 @@ public final class KeyShellDailyUiTests extends Instrumentation {
         check(AccessibilityPrefs.contrast(page)||page.palette.background==new Appearance.Palette(Appearance.COLORS[2]).background,"hub inherits the existing browser-specific theme");close();
         android.content.SharedPreferences.Editor restore=theme.edit();if(had)restore.putInt("app-theme-BrowserActivity",before);else restore.remove("app-theme-BrowserActivity");restore.commit();
         launch(BrowserHubActivity.class);check(list().getCount()>=5,"browser choices and shared records stay available");
+        BrowserHubActivity browser=(BrowserHubActivity)page;
+        Intent firefox=browser.firefoxIntent("https://example.org/");
+        check(Intent.ACTION_VIEW.equals(firefox.getAction())&&BrowserHubActivity.FIREFOX.equals(firefox.getPackage())&&"https://example.org/".equals(firefox.getDataString()),"Firefox handoff keeps the URL and targets Firefox");
         shot("browser");
         ui(new Runnable(){public void run(){call(page,"address",new Class<?>[]{});}});waitForIdleSync();
         final ArrayList<EditText> first=new ArrayList<>();collectEditors(page.root,first);check(first.size()==1,"native address editor available");
         android.widget.Spinner provider=(android.widget.Spinner)field(page,"provider");
-        check(provider.getCount()==2&&provider.getSelectedItemPosition()==0,"graphical browser is the default with text mode available");
+        check(provider.getCount()==(browser.firefoxAvailable()?3:2)&&provider.getSelectedItemPosition()==0,"graphical browser is the default and Firefox is offered when installed");
         ui(new Runnable(){public void run(){first.get(0).setText("example.org");page.onBackPressed();call(page,"address",new Class<?>[]{});}});waitForIdleSync();
         final ArrayList<EditText> restored=new ArrayList<>();collectEditors(page.root,restored);check(restored.get(0).getText().toString().equals("example.org"),"address retained after returning");
         ui(new Runnable(){public void run(){restored.get(0).setText("file:///sdcard/private.txt");page.left.run();}});waitForIdleSync();

@@ -2,6 +2,7 @@ package ro.leo.visual;
 import ro.leo.i18n.L;
 
 import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.GestureDescription;
 import android.graphics.*;
 import android.util.Log;
@@ -19,6 +20,8 @@ public final class LeoPointerService extends AccessibilityService {
     private WindowManager.LayoutParams layout;
     private View pointer;
     private boolean active, scroll, gesturePending, consumePoundUp;
+    private boolean firefoxForeground, firefoxEditing, firefoxCursorRequested;
+    private final KeyRelease firefoxClick = new KeyRelease();
     private int x, y, width, height;
     private KeypadDialog menu;
     private String foregroundPackage="",foregroundClass="";private boolean helpHeld,helpShown;private final android.os.Handler helpTimer=new android.os.Handler();private final Runnable holdHelp=new Runnable(){public void run(){if(helpHeld&&!KeypadLockActivity.locked(LeoPointerService.this)&&!InCallActivity.visible&&!AlarmRingService.ringing&&!PowerMenuActivity.visible){helpShown=true;setActive(false);if(menu!=null)menu.dismiss();if(getSharedPreferences("appearance",0).getBoolean("menu-hold-help",false))ContextHelp.open(LeoPointerService.this,foregroundClass);else openPage(RecentAppsActivity.class);}}};
@@ -27,7 +30,10 @@ public final class LeoPointerService extends AccessibilityService {
     private final J2meSoftkeys javaKeys=new J2meSoftkeys();
     private final android.content.BroadcastReceiver screenReceiver=new android.content.BroadcastReceiver(){
         public void onReceive(android.content.Context c,android.content.Intent intent){
-            if(android.content.Intent.ACTION_SCREEN_ON.equals(intent.getAction())) javaKeys.screen(true);
+            if(android.content.Intent.ACTION_SCREEN_ON.equals(intent.getAction())){
+                javaKeys.screen(true);
+                resumeFirefoxCursor();
+            }
             boolean busy=AlarmRingService.ringing;
             try{busy|=((android.telecom.TelecomManager)getSystemService(TELECOM_SERVICE)).isInCall();}catch(RuntimeException ignored){}
             if(android.content.Intent.ACTION_SCREEN_ON.equals(intent.getAction())
@@ -95,7 +101,11 @@ public final class LeoPointerService extends AccessibilityService {
     static void pauseForHomeEditor(){if(instance!=null)instance.setActive(false);}
     public static boolean toggle() {
         if(instance==null) return false;
-        instance.setActive(!instance.active); return true;
+        instance.togglePointer(); return true;
+    }
+    private void togglePointer() {
+        setActive(!active);
+        if(firefoxForeground) firefoxCursorRequested=active;
     }
     static void prepareForAlarm() {
         if(instance==null) return;
@@ -114,6 +124,7 @@ public final class LeoPointerService extends AccessibilityService {
     private void globalMenu() {
         menuGeneration++;
         stopMovement();
+        firefoxClick.reset();
         if(menu!=null && menu.isShowing()) { menu.dismiss(); return; }
         showGlobalMenu(false);
     }
@@ -251,7 +262,7 @@ public final class LeoPointerService extends AccessibilityService {
     private void globalAction(int id){
         if(id==GlobalMenuModel.MORE){showGlobalMenu(true);return;}
         if(id==GlobalMenuModel.CUSTOMIZE){showMenuEditor(0);return;}
-        if(id==GlobalMenuModel.POINTER){setActive(!active);return;}
+        if(id==GlobalMenuModel.POINTER){togglePointer();return;}
         if(id==GlobalMenuModel.HOME){setActive(false);performGlobalAction(GLOBAL_ACTION_HOME);return;}
         if(id==GlobalMenuModel.APPS){setActive(false);startActivity(HomeAccess.intent(this).putExtra("open_menu",true).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK|android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP|android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));return;}
         if(id==GlobalMenuModel.NOTIFICATIONS){if(!openAndroidPanel(false))openPage(NotificationsActivity.class);return;}
@@ -283,8 +294,12 @@ public final class LeoPointerService extends AccessibilityService {
         }},"LeoTaskLookup").start();
     }
     private void setActive(boolean enable) {
+        setActive(enable,true);
+    }
+    private void setActive(boolean enable, boolean announce) {
         stopMovement();
         if(enable==active) return;
+        firefoxClick.reset();
         if(enable) {
             android.util.DisplayMetrics metrics=new android.util.DisplayMetrics();
             manager.getDefaultDisplay().getRealMetrics(metrics);
@@ -299,6 +314,7 @@ public final class LeoPointerService extends AccessibilityService {
                     paint.setColor(0xff1a1028); paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(1.5f); c.drawPath(arrow,paint);
                 }
             };
+            pointer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             layout=new WindowManager.LayoutParams(23,24,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
@@ -306,7 +322,7 @@ public final class LeoPointerService extends AccessibilityService {
             layout.gravity=Gravity.TOP|Gravity.LEFT; layout.x=x; layout.y=y;
             try { manager.addView(pointer,layout); active=true; }
             catch(RuntimeException error) { pointer=null; return; }
-            Toast.makeText(this,L.t("Mouse: săgeți · margini sus/jos: derulare · OK clic · # oprire"),Toast.LENGTH_LONG).show();
+            if(announce) Toast.makeText(this,L.t("Mouse: săgeți · margini sus/jos: derulare · OK clic · # oprire"),Toast.LENGTH_LONG).show();
         } else {
             active=false;
             if(pointer!=null) { try { manager.removeView(pointer); } catch(RuntimeException ignored) { } pointer=null; }
@@ -343,8 +359,13 @@ public final class LeoPointerService extends AccessibilityService {
             || key==KeyEvent.KEYCODE_DPAD_CENTER || key==KeyEvent.KEYCODE_ENTER
             || key==KeyEvent.KEYCODE_POUND || key==KeyEvent.KEYCODE_STAR;
         if(!handled) return false;
+        if(firefoxForeground && (key==KeyEvent.KEYCODE_DPAD_CENTER || key==KeyEvent.KEYCODE_ENTER)){
+            stopMovement();
+            if(firefoxClick.accept(event)) gesture(x,y,x,y,80);
+            return true;
+        }
         if(event.getAction()!=KeyEvent.ACTION_DOWN) return true;
-        if(key==KeyEvent.KEYCODE_POUND) { consumePoundUp=true; setActive(false); return true; }
+        if(key==KeyEvent.KEYCODE_POUND) { consumePoundUp=true; if(firefoxForeground)firefoxCursorRequested=false; setActive(false); return true; }
         if(key==KeyEvent.KEYCODE_STAR) {
             stopMovement();
             if(event.getRepeatCount()==0) { scroll=!scroll; pointer.invalidate(); Toast.makeText(this,scroll?L.t("Derulare: sus / jos"):L.t("Deplasare cursor"),Toast.LENGTH_SHORT).show(); }
@@ -388,7 +409,54 @@ public final class LeoPointerService extends AccessibilityService {
         int off=getResources().getIdentifier("global_action_power_off","string","android"),restart=getResources().getIdentifier("global_action_restart","string","android");
         return off!=0&&restart!=0&&event.getText().contains(getString(off))&&event.getText().contains(getString(restart));
     }
-    public void onAccessibilityEvent(AccessibilityEvent event) {if(event.getEventType()==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED&&event.getClassName()!=null&&(menu==null||!menu.isShowing()))foregroundClass=event.getClassName().toString();if(event.getEventType()!=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)return;if(systemPowerDialog(event)){openPowerMenu();return;}if((menu==null||!menu.isShowing())&&event.getPackageName()!=null)foregroundPackage=event.getPackageName().toString();javaKeys.foreground(foregroundPackage,foregroundClass);}
+    private void resumeFirefoxCursor() {
+        if(!firefoxForeground || !firefoxCursorRequested || firefoxEditing || active
+                || KeypadLockActivity.locked(this) || AlarmRingService.ringing || InCallActivity.visible
+                || PowerMenuActivity.visible) return;
+        android.os.PowerManager power=(android.os.PowerManager)getSystemService(POWER_SERVICE);
+        if(power.isInteractive()) setActive(true,false);
+    }
+    private void firefoxWindow(boolean entered) {
+        if(entered==firefoxForeground) return;
+        firefoxClick.reset();
+        firefoxForeground=entered;
+        firefoxEditing=false;
+        firefoxCursorRequested=entered;
+        AccessibilityServiceInfo info=getServiceInfo();
+        if(info!=null){
+            int focus=AccessibilityEvent.TYPE_VIEW_FOCUSED;
+            info.eventTypes=entered?info.eventTypes|focus:info.eventTypes&~focus;
+            setServiceInfo(info);
+        }
+        if(entered) resumeFirefoxCursor();
+        else setActive(false);
+    }
+    public void onAccessibilityEvent(AccessibilityEvent event) {
+        int type=event.getEventType();
+        String pkg=String.valueOf(event.getPackageName());
+        String name=String.valueOf(event.getClassName());
+        boolean firefox=BrowserHubActivity.FIREFOX.equals(pkg);
+        if(type==AccessibilityEvent.TYPE_VIEW_FOCUSED){
+            if(firefoxForeground&&firefox&&(menu==null||!menu.isShowing())){
+                firefoxEditing=name.endsWith("EditText") || name.endsWith("AutoCompleteTextView");
+                if(firefoxEditing) setActive(false);
+                else resumeFirefoxCursor();
+            }
+            return;
+        }
+        if(type!=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
+        if(systemPowerDialog(event)){openPowerMenu();return;}
+        if(menu==null||!menu.isShowing()){
+            // The keypad IME is an overlay on the current Firefox editor.
+            if(firefoxForeground&&"ro.leo.keypad".equals(pkg)) return;
+            if(event.getClassName()!=null) foregroundClass=name;
+            if(event.getPackageName()!=null){
+                foregroundPackage=pkg;
+                firefoxWindow(firefox);
+            }
+        }
+        javaKeys.foreground(foregroundPackage,foregroundClass);
+    }
     public void onInterrupt() { setActive(false); }
     public void onDestroy() {javaKeys.close();helpHeld=false;helpTimer.removeCallbacksAndMessages(null); if(screenWatching)unregisterReceiver(screenReceiver);screenWatching=false;if(menu!=null) menu.dismiss(); setActive(false); if(instance==this) instance=null; super.onDestroy(); }
 }

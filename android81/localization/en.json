@@ -3155,6 +3155,7 @@
   "Mod text": "Text mode",
   "Mod text\nCitire simplă din taste": "Text mode\nSimple keypad browsing",
   "Browser extern": "External browser",
+  "Firefox\nSăgeți pentru cursor, OK pentru clic, * pentru derulare. # oprește cursorul. Meniu → Mouse din taste îl pornește din nou.": "Firefox\nArrows move the cursor, OK clicks, * scrolls. # turns the cursor off. Menu → Keypad mouse turns it back on.",
   "Necesită instalare": "Requires installation",
   "Web integrat": "Built-in browser",
   "Browser web\nPagini cu imagini în interfața KeyShell.": "Web browser\nPages with images inside KeyShell.",
