@@ -83,6 +83,13 @@ One Android activity-start sample on TA-1286 measured 428 ms before and 218 ms
 after. Those timings end at the Android activity draw report and vary with
 cache state and background work.
 
+The [Bromite 108.0.5359.156 ARMv7 release](https://github.com/bromite/bromite/releases/tag/108.0.5359.156)
+also passed an offline signature check for API 27. It declares minimum SDK 24
+and uses the provider package `org.bromite.webview`. The current ROM advertises
+only `com.android.webview`, so a separate ROM trial is needed to exercise Bromite
+with KeyShell's renderer, forms and media. The December 17 kit ships WebView
+61.0.3163.98 from the approved clean image.
+
 The handset currently selects `com.android.webview` 61.0.3163.98; its provider
 list contains only that package, with minimum version code 316409800 and
 multiprocess rendering disabled. A regular Chrome APK is not automatically an
