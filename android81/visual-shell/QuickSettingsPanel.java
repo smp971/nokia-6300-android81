@@ -37,11 +37,12 @@ final class QuickSettingsPanel extends View {
         icons=new SettingsIcon[2][7];for(int active=0;active<2;active++)for(int i=0;i<7;i++)icons[active][i]=new SettingsIcon(getContext(),glyphs[i],Math.round(dp((i<5?22:18)*scale)),ColorStateList.valueOf(active==1?palette.ink:palette.accent));
     }
     private float layout(int width){
-        float edge=dp(6),gap=dp(5),tile=dp(58*scale),slider=dp(44*scale),available=width-2*edge;
+        boolean compact=palette.slate();
+        float edge=dp(6),gap=dp(compact?4:5),tile=dp((compact?53:58)*scale),slider=dp((compact?38:44)*scale),available=width-2*edge;
         float two=(available-gap)/2,three=(available-2*gap)/3,y=edge;
         bounds[0].set(edge,y,edge+two,y+tile);bounds[1].set(edge+two+gap,y,width-edge,y+tile);y+=tile+gap;
         for(int i=2;i<5;i++)bounds[i].set(edge+(i-2)*(three+gap),y,edge+(i-2)*(three+gap)+three,y+tile);
-        y+=tile+dp(8);bounds[5].set(edge,y,width-edge,y+slider);y+=slider+gap;bounds[6].set(edge,y,width-edge,y+slider);return y+slider+edge;
+        y+=tile+dp(compact?6:8);bounds[5].set(edge,y,width-edge,y+slider);y+=slider+gap;bounds[6].set(edge,y,width-edge,y+slider);return y+slider+edge;
     }
     protected void onMeasure(int width,int height){int w=resolveSize(Math.round(dp(240)),width);int h=Math.round(layout(w));setMeasuredDimension(w,resolveSize(h,height));}
     protected void onDraw(Canvas canvas){
@@ -49,8 +50,14 @@ final class QuickSettingsPanel extends View {
         for(int i=0;i<5;i++)tile(canvas,i);slider(canvas,BRIGHTNESS,state.brightnessPercent(),5,100,state.brightnessPercent()+"%",state.writable);slider(canvas,MEDIA,state.media,0,state.mediaMax,state.media+" / "+state.mediaMax,state.mediaMax>0);
     }
     private void surface(Canvas canvas,RectF box,boolean active,int item){
-        paint.setStyle(Paint.Style.FILL);paint.setColor(active?palette.selection:palette.card);canvas.drawRoundRect(box,dp(11),dp(11),paint);
-        if(hasFocus()&&selected==item){paint.setStyle(Paint.Style.STROKE);paint.setColor(palette.accent);paint.setStrokeWidth(dp(2));canvas.drawRoundRect(box.left+dp(1),box.top+dp(1),box.right-dp(1),box.bottom-dp(1),dp(10),dp(10),paint);paint.setStyle(Paint.Style.FILL);}
+        float radius=dp(palette.slate()?6:11);
+        paint.setStyle(Paint.Style.FILL);paint.setColor(active?palette.selection:palette.card);canvas.drawRoundRect(box,radius,radius,paint);
+        if(hasFocus()&&selected==item){
+            float inset=dp(1);
+            paint.setStyle(Paint.Style.STROKE);paint.setColor(palette.accent);paint.setStrokeWidth(dp(2));
+            canvas.drawRoundRect(box.left+inset,box.top+inset,box.right-inset,box.bottom-inset,radius-inset,radius-inset,paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
     }
     private void label(Canvas canvas,String value,float x,float baseline,float size,int color,Paint.Align align,float width){
         paint.setColor(color);paint.setTextSize(dp(size*scale));paint.setTypeface(Typeface.DEFAULT);paint.setTextAlign(align);
@@ -59,10 +66,11 @@ final class QuickSettingsPanel extends View {
     private void icon(Canvas canvas,int item,boolean active,float x,float y){Drawable drawable=icons[active?1:0][item];canvas.save();canvas.translate(x-drawable.getBounds().width()/2f,y-drawable.getBounds().height()/2f);drawable.draw(canvas);canvas.restore();}
     private void tile(Canvas canvas,int item){
         RectF box=bounds[item];boolean active=state.toggles[item]==QuickSettingsControls.ON;surface(canvas,box,active,item);
-        icon(canvas,item,active,box.centerX(),box.top+dp(17*scale));
+        boolean compact=palette.slate();
+        icon(canvas,item,active,box.centerX(),box.top+dp((compact?15:17)*scale));
         int ink=active?palette.ink:Color.WHITE,secondary=active?Appearance.mix(palette.selection,palette.ink,.82f):palette.secondary();
-        label(canvas,QuickSettingsControls.TITLES[item],box.centerX(),box.top+dp(43*scale),13,ink,Paint.Align.CENTER,box.width()-dp(12));
-        label(canvas,state.labels[item],box.centerX(),box.top+dp(55*scale),10,secondary,Paint.Align.CENTER,box.width()-dp(12));
+        label(canvas,QuickSettingsControls.TITLES[item],box.centerX(),box.top+dp((compact?38:43)*scale),13,ink,Paint.Align.CENTER,box.width()-dp(12));
+        label(canvas,state.labels[item],box.centerX(),box.top+dp((compact?49:55)*scale),10,secondary,Paint.Align.CENTER,box.width()-dp(12));
         if(item<4){paint.setColor(state.toggles[item]==QuickSettingsControls.BUSY?0xfff2cc80:active?0xff91dcb6:palette.divider());canvas.drawCircle(box.right-dp(9),box.top+dp(9),dp(2.4f),paint);}
     }
     private void slider(Canvas canvas,int item,int value,int min,int max,String text,boolean available){
@@ -71,7 +79,7 @@ final class QuickSettingsPanel extends View {
         String status = text;
         if (!available) status = item == BRIGHTNESS ? L.t("Fără acces") : L.t("Lipsă");
         label(canvas,status,box.right-dp(10),box.top+dp(15*scale),12,color,Paint.Align.RIGHT,dp(68*scale));
-        float y=box.top+dp(31*scale),left=box.left+dp(34*scale),right=box.right-dp(12),radius=dp(4),progress=max<=min?0:Math.max(0,Math.min(1,(value-min)/(float)(max-min)));
+        float y=box.top+dp((palette.slate()?26:31)*scale),left=box.left+dp(34*scale),right=box.right-dp(12),radius=dp(4),progress=max<=min?0:Math.max(0,Math.min(1,(value-min)/(float)(max-min)));
         icon(canvas,item,false,box.left+dp(18*scale),y);paint.setColor(palette.divider());canvas.drawRoundRect(left,y-radius,right,y+radius,radius,radius,paint);
         float thumb=left+(right-left)*progress;paint.setColor(color);if(thumb>left)canvas.drawRoundRect(left,y-radius,thumb,y+radius,radius,radius,paint);canvas.drawCircle(thumb,y,dp(selected==item&&hasFocus()?6:5),paint);
     }

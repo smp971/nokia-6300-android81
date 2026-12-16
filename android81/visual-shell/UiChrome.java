@@ -26,13 +26,37 @@ final class UiChrome {
     static final Typeface TITLE = Typeface.create("sans-serif-medium", Typeface.NORMAL);
 
     static Drawable panel(Appearance.Palette palette, float density, boolean footer) {
-        if (!footer) return new ColorDrawable(palette.bar);
+        if (!footer && !palette.slate()) return new ColorDrawable(palette.bar);
         LayerDrawable surface = new LayerDrawable(new Drawable[]{
             new ColorDrawable(palette.bar), new ColorDrawable(palette.divider())
         });
         surface.setLayerHeight(1, Math.max(1, Math.round(density)));
-        surface.setLayerGravity(1, Gravity.TOP | Gravity.FILL_HORIZONTAL);
+        surface.setLayerGravity(1, (footer ? Gravity.TOP : Gravity.BOTTOM) | Gravity.FILL_HORIZONTAL);
         return surface;
+    }
+
+    static Drawable slateSoftkey(Appearance.Palette palette, int position, int line) {
+        int fill = position == 1 ? palette.card : palette.bar;
+        if (position == 2) return new ColorDrawable(fill);
+        LayerDrawable segment = new LayerDrawable(new Drawable[]{
+            new ColorDrawable(fill), new ColorDrawable(palette.divider())
+        });
+        segment.setLayerWidth(1, Math.max(1, line));
+        segment.setLayerGravity(1, Gravity.RIGHT | Gravity.FILL_VERTICAL);
+        return segment;
+    }
+
+    static void slateFooter(Canvas canvas, Paint paint, Appearance.Palette palette, int top, int bottom) {
+        paint.setShader(null);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(palette.bar);
+        canvas.drawRect(0, top, 240, bottom, paint);
+        paint.setColor(palette.card);
+        canvas.drawRect(80, top, 160, bottom, paint);
+        paint.setColor(palette.divider());
+        canvas.drawRect(0, top, 240, top + 1, paint);
+        canvas.drawRect(79, top, 80, bottom, paint);
+        canvas.drawRect(159, top, 160, bottom, paint);
     }
 
     static Drawable row(Appearance.Palette palette, int radius, int stripe) {
@@ -75,7 +99,7 @@ final class UiChrome {
     static void listRow(android.content.Context context,TextView row,Appearance.Palette palette) {
         float density=context.getResources().getDisplayMetrics().density;
         UiTypography.text(row,19);
-        row.setMinHeight(Math.round(44*density));
+        row.setMinHeight(Math.round((palette.slate()?42:44)*density));
         row.setMaxLines(3);
         row.setCompoundDrawablePadding(Math.round(12*density));
         row.setPadding(Math.round(12*density),Math.round(3*density),
@@ -120,7 +144,8 @@ final class UiChrome {
 
     static void tab(TextView tab, Appearance.Palette palette, boolean active, int line) {
         LayerDrawable surface = new LayerDrawable(new Drawable[]{
-            new ColorDrawable(palette.bar), new ColorDrawable(active ? palette.accent : palette.divider())
+            new ColorDrawable(active && palette.slate() ? palette.card : palette.bar),
+            new ColorDrawable(active ? palette.accent : palette.divider())
         });
         surface.setLayerHeight(1, line * (active ? 3 : 1));
         surface.setLayerGravity(1, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL);
@@ -145,6 +170,12 @@ final class UiChrome {
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(palette.bar);
         canvas.drawRect(0, 0, 240, HEADER_DP, paint);
+        if (palette.slate()) {
+            paint.setColor(palette.divider());
+            canvas.drawRect(0, HEADER_DP - 1, 240, HEADER_DP, paint);
+            paint.setColor(palette.accent);
+            canvas.drawRect(0, 9, 3, HEADER_DP - 9, paint);
+        }
         paint.setTypeface(TITLE);
         paint.setTextAlign(Paint.Align.LEFT);
         paint.setTextSize(22*scale);

@@ -62,22 +62,28 @@ final class LeoHome {
         if (screen.wallpaper != null && homeStyle==0 && !highContrast) {
             paint.setColor(Color.WHITE);
             canvas.drawBitmap(screen.wallpaper, null, wallpaperBounds, paint);
-            paint.setColor(0x66000000);
+            paint.setColor(palette.slate()?0xa0101c27:0x66000000);
             canvas.drawRect(wallpaperBounds, paint);
         }
         if (screen.homePart(canvas, 0, 6, 4, 234, 131)) {
-            if(homeStyle==0&&!highContrast)
-                surface(canvas,6,4,234,131,9,Appearance.mix(palette.background,palette.card,.32f));
+            if(homeStyle==0&&!highContrast){
+                if(palette.slate()){
+                    surface(canvas,6,4,234,131,5,palette.background);
+                    paint.setColor(palette.divider());
+                    canvas.drawRect(13,130,227,131,paint);
+                }else surface(canvas,6,4,234,131,9,Appearance.mix(palette.background,palette.card,.32f));
+            }
             canvas.restore();
         }
         if (simSlots != 0) drawSims(canvas, screen, simSlots);
         if (!screen.networkBanner.isEmpty() || screen.editing) {
             String banner = screen.networkBanner.isEmpty() ? L.t("Stare rețea") : screen.networkBanner;
-            editableText(canvas, screen, 1, banner, 12, 129, 10, palette.accent, MEDIUM);
+            editableText(canvas, screen, 1, banner, 12, palette.slate()?127:129, 10, palette.accent, MEDIUM, false);
         }
-        editableText(canvas, screen, 2, screen.time, 12, 89,
-            screen.compactClock ? 40 : 56, INK, highContrast?MEDIUM:CLOCK);
-        editableText(canvas, screen, 3, screen.date, 14, 112, 13, palette.secondary(), REGULAR);
+        boolean slate = palette.slate();
+        editableText(canvas, screen, 2, screen.time, slate?120:12, 89,
+            screen.compactClock ? 40 : 56, INK, highContrast||slate?MEDIUM:CLOCK, slate);
+        editableText(canvas, screen, 3, screen.date, slate?120:14, 112, 13, palette.secondary(), REGULAR, slate);
         if((screen.weatherAvailable()||screen.editing)&&screen.homePart(canvas,8,9,137,231,180)){
             if(screen.shortcut==MainActivity.Screen.WEATHER_FOCUS)tile(canvas,9,137,231,180,8,true);
             weatherArt.draw(canvas,palette,screen.weather,weatherBounds,System.currentTimeMillis());
@@ -103,10 +109,12 @@ final class LeoHome {
     }
 
     private void editableText(Canvas canvas, MainActivity.Screen screen, int id, String label,
-                              float left, float baseline, float size, int color, Typeface font) {
+                              float anchor, float baseline, float size, int color, Typeface font,
+                              boolean centered) {
         prepare(size, font);
         String fitted = KeypadText.fit(paint, label, 202);
         paint.getTextBounds(fitted, 0, fitted.length(), glyphBounds);
+        float left = centered ? anchor - paint.measureText(fitted) / 2 : anchor;
         if (screen.homePart(canvas, id, left + glyphBounds.left - 4, baseline + glyphBounds.top - 3,
                 left + glyphBounds.right + 4, baseline + glyphBounds.bottom + 3)) {
             label(canvas, fitted, left, baseline, color, Paint.Align.LEFT);
@@ -208,6 +216,14 @@ final class LeoHome {
 
     private void drawApps(Canvas canvas, MainActivity.Screen screen) {
         String title=screen.folder>=0?LauncherFolders.label(LauncherFolders.FIRST+screen.folder):L.t("Aplicații");
+        if(palette.slate()){
+            paint.setColor(palette.bar);
+            canvas.drawRect(0,0,WIDTH,49,paint);
+            paint.setColor(palette.divider());
+            canvas.drawRect(0,48,WIDTH,49,paint);
+            paint.setColor(palette.accent);
+            canvas.drawRect(0,10,3,33,paint);
+        }
         text(canvas, title, 11, 26, 22, INK, Paint.Align.LEFT, 157, MEDIUM);
         String count = screen.order.length == 0 ? "0" : (screen.selected + 1) + " / " + screen.order.length;
         if (!screen.list && screen.pageCount() > 1) {
@@ -236,12 +252,15 @@ final class LeoHome {
             float x = APP_GRID_LEFT + step * (cell % 3);
             float y = top + step * (cell / 3);
             float center = x + APP_TILE_SIZE / 2f;
-            tile(canvas, x, y, x + APP_TILE_SIZE, y + APP_TILE_SIZE, 5, i == screen.selected);
+            boolean selected = i == screen.selected;
+            if(!palette.slate() || selected)
+                tile(canvas, x, y, x + APP_TILE_SIZE, y + APP_TILE_SIZE, 5, selected);
             icon(canvas, screen, app, center, y + 27, .84f);
-            text(canvas, Integer.toString(cell + 1), x + APP_TILE_SIZE - 5, y + 12,
-                9, MUTED, Paint.Align.RIGHT, 12, MEDIUM);
+            text(canvas, Integer.toString(cell + 1), palette.slate()?x+5:x+APP_TILE_SIZE-5, y + 12,
+                9, MUTED, palette.slate()?Paint.Align.LEFT:Paint.Align.RIGHT, 12, MEDIUM);
             String name = app == 9 ? "Android" : LauncherFolders.label(app);
-            text(canvas, name, center, y + 60, 10, INK, Paint.Align.CENTER, APP_TILE_SIZE - 7, MEDIUM);
+            text(canvas, name, center, y + 60, palette.slate()?11:10,
+                palette.slate()&&selected?palette.accent:INK, Paint.Align.CENTER, APP_TILE_SIZE - 7, MEDIUM);
         }
     }
 
@@ -252,7 +271,10 @@ final class LeoHome {
             int index = first + row;
             int app = screen.order[index];
             float y = top + row * 33;
-            tile(canvas, 9, y, 229, y + 30, 9, index == screen.selected);
+            if(palette.slate() && index != screen.selected){
+                paint.setColor(palette.divider());
+                canvas.drawRect(10,y+30,228,y+31,paint);
+            }else tile(canvas, 9, y, 229, y + 30, palette.slate()?4:9, index == screen.selected);
             icon(canvas, screen, app, 26, y + 15, .45f);
             text(canvas, LauncherFolders.label(app), 46, y + 20, 13, INK, Paint.Align.LEFT, 173, MEDIUM);
         }
@@ -266,21 +288,37 @@ final class LeoHome {
     }
 
     private void drawFooter(Canvas canvas, MainActivity.Screen screen) {
-        paint.setColor(palette.bar);
-        canvas.drawRect(0, BODY, WIDTH, HEIGHT, paint);
-        paint.setColor(divider);
-        canvas.drawRect(0, BODY, WIDTH, BODY + 1, paint);
+        if(palette.slate())UiChrome.slateFooter(canvas,paint,palette,BODY,HEIGHT);
+        else{
+            paint.setColor(palette.bar);
+            canvas.drawRect(0, BODY, WIDTH, HEIGHT, paint);
+            paint.setColor(divider);
+            canvas.drawRect(0, BODY, WIDTH, BODY + 1, paint);
+        }
         String left = screen.editing ? L.t("Salvează") : screen.grid ? L.t("Opțiuni") : L.t("Notificări");
         String center = screen.grid ? (screen.focusedEntry() >= 0 ? L.t("Deschide") : "")
             : screen.shortcut != -1 ? L.t("Deschide") : L.t("Aplicații");
         if (screen.editing) center = L.t(HomeCanvasLayout.NAMES[screen.editItem]);
         String right = screen.editing || screen.grid ? L.t("Înapoi") : screen.names[screen.rightApp];
+        if(palette.slate()){
+            slateFooterLabel(canvas,left,6,INK,Paint.Align.LEFT);
+            slateFooterLabel(canvas,center,120,palette.accent,Paint.Align.CENTER);
+            slateFooterLabel(canvas,right,234,INK,Paint.Align.RIGHT);
+            return;
+        }
         text(canvas, left, 9, 293, 11, INK, Paint.Align.LEFT, 67, MEDIUM);
         if (!center.isEmpty()) {
             surface(canvas, 78, 281, 162, 298, 8, focus);
             text(canvas, center, 120, 293, 10, INK, Paint.Align.CENTER, 76, MEDIUM);
         }
         text(canvas, right, 231, 293, 11, INK, Paint.Align.RIGHT, 67, MEDIUM);
+    }
+
+    private void slateFooterLabel(Canvas canvas, String value, int x, int color, Paint.Align align) {
+        prepare(11,MEDIUM);
+        float width=paint.measureText(value);
+        if(width>70)paint.setTextSize(Math.max(9,paint.getTextSize()*70/width));
+        label(canvas,KeypadText.fit(paint,value,70),x,293,color,align);
     }
 
     private void icon(Canvas canvas, MainActivity.Screen screen, int app, float x, float y, float scale) {

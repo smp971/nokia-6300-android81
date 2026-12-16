@@ -62,7 +62,8 @@ final class KeypadDialog extends Dialog {
         LinearLayout header = new LinearLayout(context);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(8), dp(3), dp(8), dp(3));
-        header.setBackgroundColor(palette.bar);
+        header.setBackground(UiChrome.panel(palette,context.getResources().getDisplayMetrics().density,false));
+        if(palette.slate())header.setMinimumHeight(dp(UiChrome.HEADER_DP));
         TextView heading = label(title, 22, Color.WHITE);
         heading.setTypeface(UiChrome.TITLE);
         heading.setMaxLines(2);
@@ -114,12 +115,18 @@ final class KeypadDialog extends Dialog {
         LinearLayout footer = new LinearLayout(context);
         footer.setBackground(UiChrome.panel(palette,
                 context.getResources().getDisplayMetrics().density, true));
+        if(palette.slate())footer.setPadding(0,dp(1),0,0);
         String[] captions = {numbered && items.length > 0 ? "1–" + Math.min(9, items.length) : "",
                 items.length == 0 ? "" : L.t("Alege"), L.t("Înapoi")};
         for (int i = 0; i < captions.length; i++) {
             TextView label = label(captions[i], 12, i == 1 ? palette.accent : Color.WHITE);
             label.setSingleLine(true);
             label.setPadding(dp(5), 0, dp(5), 0);
+            if(palette.slate()){
+                label.setBackground(UiChrome.slateSoftkey(palette,i,dp(1)));
+                label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                UiTypography.fit(label,9,12);
+            }
             label.setGravity(Gravity.CENTER_VERTICAL
                     | (i == 0 ? Gravity.LEFT : i == 1 ? Gravity.CENTER_HORIZONTAL : Gravity.RIGHT));
             footer.addView(label, new LinearLayout.LayoutParams(0, dp(UiChrome.FOOTER_DP), 1));

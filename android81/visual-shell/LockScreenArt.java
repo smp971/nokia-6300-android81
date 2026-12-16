@@ -15,6 +15,7 @@ import ro.leo.i18n.L;
 /** Shared 240 × 320 lock-screen artwork for the active theme and its preview. */
 final class LockScreenArt {
     private static final Typeface CLOCK = Typeface.create("sans-serif-light", Typeface.NORMAL);
+    private static final Typeface STRONG_CLOCK = UiChrome.TITLE;
     private final Context context;
     private Appearance.Palette activePalette;
     private final HomeWeatherArt weatherArt;
@@ -38,7 +39,7 @@ final class LockScreenArt {
         if (wallpaper != null && HomeStyle.index(context)==0 && !HomeStyle.contrast(context)) {
             paint.setColor(Color.WHITE);
             canvas.drawBitmap(wallpaper, null, bounds, paint);
-            paint.setColor(0x99060913);
+            paint.setColor(palette.slate()?0xb0101c27:0x99060913);
             canvas.drawRect(bounds, paint);
             return;
         }
@@ -54,7 +55,7 @@ final class LockScreenArt {
     }
 
     void clock(Canvas canvas, String time, String date, int offset) {
-        paint.setTypeface(HomeStyle.contrast(context)?Typeface.create("sans-serif-medium",0):CLOCK);
+        paint.setTypeface(HomeStyle.contrast(context)||activePalette.slate()?STRONG_CLOCK:CLOCK);
         paint.setColor(Color.WHITE);
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setTextSize(62);
@@ -65,8 +66,21 @@ final class LockScreenArt {
     }
 
     void weather(Canvas canvas, Appearance.Palette palette, HomeCards.Card weather) {
-        if(HomeStyle.index(context)!=1)panel(canvas,palette.card,12,157,228,201,8);
+        if(HomeStyle.index(context)!=1)panel(canvas,palette.card,12,157,228,201,palette.slate()?5:8);
         weatherArt.draw(canvas,palette,weather,weatherBounds,System.currentTimeMillis());
+    }
+
+    void unlock(Canvas canvas, Appearance.Palette palette, boolean awaitingStar) {
+        if(palette.slate()){
+            if(awaitingStar){
+                panel(canvas,palette.selection,0,292,240,320,0);
+                paint.setColor(palette.accent);
+                canvas.drawRect(0,292,240,293,paint);
+            }else UiChrome.slateFooter(canvas,paint,palette,292,320);
+        }else panel(canvas,awaitingStar?palette.selection:palette.bar,12,293,228,316,7);
+        int color=awaitingStar?palette.ink:palette.slate()?palette.accent:Color.WHITE;
+        text(canvas,awaitingStar?L.t("Apasă * pentru deblocare"):L.t("Deblocare"),
+            120,309,13,color,Paint.Align.CENTER,204);
     }
 
     void sim(Canvas canvas,String description,int slot,float baseline,boolean available){

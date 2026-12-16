@@ -68,7 +68,7 @@ abstract class LeoActivity extends Activity implements UiMemory.Client {
     private void refreshAppearance(){
         if(root==null)return;
         root.setBackgroundColor(palette.background);
-        if(heading!=null)heading.setBackgroundColor(palette.bar);
+        if(heading!=null)heading.setBackground(UiChrome.panel(palette,getResources().getDisplayMetrics().density,false));
         UiChrome.controls(root,palette,dp(8));
         if(softkeyBar!=null)styleSoftkeys();
         for(LinearLayout tabs:tabBars){
@@ -88,10 +88,15 @@ abstract class LeoActivity extends Activity implements UiMemory.Client {
     void registerTabs(LinearLayout tabs){tabBars.add(tabs);}
     private void styleSoftkeys(){
         softkeyBar.setBackground(UiChrome.panel(palette,getResources().getDisplayMetrics().density,true));
+        for(int i=0;i<softkeyBar.getChildCount();i++){
+            TextView label=(TextView)softkeyBar.getChildAt(i);
+            label.setBackground(palette.slate()?UiChrome.slateSoftkey(palette,i,dp(1)):null);
+        }
         TextView center=(TextView)softkeyBar.getChildAt(1);
         boolean highlight=!palette.sxmo()&&!palette.classic();
         center.setTextColor(highlight?palette.accent:Color.WHITE);
-        center.setBackground(highlight?Appearance.surface(Appearance.mix(palette.bar,palette.accent,.12f),dp(5)):null);
+        if(!palette.slate())
+            center.setBackground(highlight?Appearance.surface(Appearance.mix(palette.bar,palette.accent,.12f),dp(5)):null);
     }
     String helpControls(){if(softkeyBar==null)return "";StringBuilder out=new StringBuilder();for(int n=0;n<softkeyBar.getChildCount();n++){String value=((TextView)softkeyBar.getChildAt(n)).getText().toString();if(!value.isEmpty())out.append(n==0?L.t("Stânga · "):n==1?"OK · ":L.t("Dreapta · ")).append(value).append("\n");}return out.toString().trim();}
     protected void onPause(){uiActive=false;softkeyRelease.reset();rememberList();if(activeList!=null)WorkspaceSessions.record(this,getClass().getSimpleName(),activeList.getSelectedItemPosition());super.onPause();}

@@ -155,10 +155,7 @@ public final class KeypadLockActivity extends LeoActivity {
             if(!unread[0].isEmpty())art.text(canvas,unread[0],12,unread.length>1?231:240,12,Color.WHITE,Paint.Align.LEFT,216);
             if(unread.length>1)art.text(canvas,unread[1],12,247,12,Color.WHITE,Paint.Align.LEFT,216);
             drawMediaOrNotification(canvas);
-            boolean awaitingStar = armed > 0;
-            art.panel(canvas, awaitingStar ? palette.selection : palette.bar, 12, 293, 228, 316, 7);
-            art.text(canvas, awaitingStar ? L.t("Apasă * pentru deblocare") : L.t("Deblocare"),
-                120, 309, 13, awaitingStar ? palette.ink : Color.WHITE, Paint.Align.CENTER, 204);
+            art.unlock(canvas, palette, armed > 0);
             canvas.restore();
         }
 

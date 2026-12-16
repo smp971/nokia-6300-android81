@@ -7,7 +7,7 @@
 <p align="center">
   <b>Nokia 6300 4G · TA-1286</b><br>
   <code>AOSP 8.1 / API 27</code> · <code>240 × 320</code> · <code>ARMv7</code> · <code>0.14.0-dev</code><br>
-  <sub>Device walkthrough · 2–3 December 2026</sub>
+  <sub>Device captures · December 2026</sub>
 </p>
 
 <p align="center">
@@ -43,6 +43,23 @@ feature-phone character; the apps use native Android views and Canvas.
 <a id="screenshots"></a>
 
 ## On the actual phone
+
+### Slate · 16 December 2026
+
+Slate is a keypad-first theme with a centered Home clock, a flatter app grid,
+visible focus, and a three-part action bar shared by the shell's pages and menus.
+Select it under **Settings → Appearance → Themes → Complete theme packs**.
+**Restore previous appearance** in the same list restores the prior selection.
+
+| Home | Launcher | Standby |
+| --- | --- | --- |
+| <img src="android81/screenshots/slate-2026-12-16/home-0.png" width="190" alt="Slate Home with centered clock and two SIM cards"> | <img src="android81/screenshots/slate-2026-12-16/apps.png" width="190" alt="Slate launcher grid with numbered shortcuts and outlined focus"> | <img src="android81/screenshots/slate-2026-12-16/standby-0.png" width="190" alt="Slate standby with a centered clock and unlock action"> |
+
+| Settings | Quick settings | Messages · local fixture |
+| --- | --- | --- |
+| <img src="android81/screenshots/slate-2026-12-16/settings.png" width="190" alt="Slate Settings with tabs and a focused row"> | <img src="android81/screenshots/slate-2026-12-16/quick-settings.png" width="190" alt="Slate quick settings with both sliders visible"> | <img src="android81/screenshots/slate-2026-12-16/messages-demo.png" width="190" alt="Slate message tabs with a synthetic conversation list"> |
+
+### December interface audit
 
 **Captured on 2–3 December 2026** on the Nokia 6300 4G TA-1286, using the
 English build from [`ec14c41`](https://github.com/smp971/nokia-6300-android81/commit/ec14c41) and the [Romanian build record](android81/UI-AUDIT-2026-12-02.md#build-and-capture-record).
@@ -122,7 +139,7 @@ The music player has a silent preview. Radio and the recorder are idle.
 | **Interactive shell** | Home, app grid/list, contextual cards, Settings, global menu, notifications, pointer and native daily apps |
 | **Physical input** | D-pad/softkeys, multi-tap, Romanian T9, personal dictionary and keypad adaptations for Android screens |
 | **Current catalog** | **50 stable destinations**: 36 available in the full launcher and 14 contextual or Settings entries; some share an app implementation |
-| **Appearance** | 18 palettes, per-app themes, Gaia icons/wallpapers, adjustable text and three shared Home/standby presets |
+| **Appearance** | 19 palettes including Slate, per-app themes, Gaia icons and wallpapers, adjustable text and three shared Home/standby presets |
 | **Delivery** | Source, signed app builders, versioned app bundles, recovery/ROM packaging and dated hardware reports |
 
 The [December audit](android81/UI-AUDIT-2026-12-02.md) maps all 50 destinations to

@@ -13,8 +13,11 @@ final class CanvasChrome {
     void appearance(Context context){scale=Appearance.textScale(context);labels.appearance();}
     void header(Canvas canvas,String title,Appearance.Palette palette){UiChrome.header(canvas,title,palette,paint,scale);}
     void footer(Canvas canvas,Appearance.Palette palette,String left,String center,String right){
-        paint.setStyle(Paint.Style.FILL);paint.setShader(null);paint.setColor(palette.bar);
-        canvas.drawRect(0,274,240,302,paint);paint.setColor(palette.divider());canvas.drawRect(0,274,240,275,paint);
+        if(palette.slate())UiChrome.slateFooter(canvas,paint,palette,274,302);
+        else{
+            paint.setStyle(Paint.Style.FILL);paint.setShader(null);paint.setColor(palette.bar);
+            canvas.drawRect(0,274,240,302,paint);paint.setColor(palette.divider());canvas.drawRect(0,274,240,275,paint);
+        }
         labels.draw(canvas,left,7,293,12,android.graphics.Color.WHITE,Paint.Align.LEFT,72);
         labels.draw(canvas,center,120,293,12,palette.accent,Paint.Align.CENTER,76);
         labels.draw(canvas,right,233,293,12,android.graphics.Color.WHITE,Paint.Align.RIGHT,72);

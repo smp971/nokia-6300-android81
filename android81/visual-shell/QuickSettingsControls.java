@@ -28,7 +28,7 @@ final class QuickSettingsControls {
         BluetoothAdapter adapter=BluetoothAdapter.getDefaultAdapter();try{if(adapter!=null)b=adapter.getState();}catch(RuntimeException ignored){}
         try{location=Settings.Secure.getInt(context.getContentResolver(),Settings.Secure.LOCATION_MODE,0);}catch(RuntimeException ignored){}
         int[] toggles={wifi(w),bluetooth(b),location<0?UNAVAILABLE:location==0?OFF:ON,hotspot(ap),ON};
-        AudioManager audio=(AudioManager)context.getSystemService(Context.AUDIO_SERVICE);String profile=SoundProfiles.current(context);
+        AudioManager audio=(AudioManager)context.getSystemService(Context.AUDIO_SERVICE);String profile=L.t(SoundProfiles.current(context));
         String[] labels={QuickSettingsActivity.wifiState(w),adapter==null?L.t("Lipsă"):QuickSettingsActivity.bluetoothState(b),L.t(location<0?"Indisponibil":location==0?"Oprită":"Pornită"),ap==13?L.t("Pornit"):ap==11?L.t("Oprit"):ap==12?L.t("Se pornește…"):ap==10?L.t("Se oprește…"):L.t("Indisponibil"),profile};
         return new State(toggles,labels,Settings.System.getInt(context.getContentResolver(),Settings.System.SCREEN_BRIGHTNESS,128),audio.getStreamVolume(AudioManager.STREAM_MUSIC),audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC),Settings.System.canWrite(context),audio.getRingerMode()!=AudioManager.RINGER_MODE_NORMAL);
     }

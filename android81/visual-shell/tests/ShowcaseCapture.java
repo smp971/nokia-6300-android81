@@ -25,6 +25,7 @@ public final class ShowcaseCapture extends Instrumentation {
     private ServerSocket server;
     private volatile boolean serving;
     private boolean webVisible;
+    private boolean slate;
     private final Map<String,Map<String,?>> saved=new LinkedHashMap<String,Map<String,?>>();
     private void ui(final Runnable task){final Throwable[] error={null};runOnMainSync(new Runnable(){public void run(){try{task.run();}catch(Throwable e){error[0]=e;}}});if(error[0]!=null)throw new RuntimeException(error[0]);}
     private Object get(Object o,String name){try{for(Class<?> c=o.getClass();c!=null;c=c.getSuperclass())try{Field f=c.getDeclaredField(name);f.setAccessible(true);return f.get(o);}catch(NoSuchFieldException next){}throw new NoSuchFieldException(name);}catch(Exception e){throw new RuntimeException(e);}}
@@ -51,7 +52,14 @@ public final class ShowcaseCapture extends Instrumentation {
     private void snapshot(String name){saved.put(name,new HashMap<String,Object>(prefs(name).getAll()));}
     @SuppressWarnings("unchecked") private void restore(){for(Map.Entry<String,Map<String,?>> group:saved.entrySet()){SharedPreferences.Editor e=prefs(group.getKey()).edit().clear();for(Map.Entry<String,?> row:group.getValue().entrySet()){String k=row.getKey();Object v=row.getValue();if(v instanceof String)e.putString(k,(String)v);else if(v instanceof Boolean)e.putBoolean(k,(Boolean)v);else if(v instanceof Integer)e.putInt(k,(Integer)v);else if(v instanceof Long)e.putLong(k,(Long)v);else if(v instanceof Float)e.putFloat(k,(Float)v);else if(v instanceof Set)e.putStringSet(k,new HashSet<String>((Set<String>)v));}if(!e.commit()||!prefs(group.getKey()).getAll().equals(group.getValue()))throw new IllegalStateException("Preference restore failed: "+group.getKey());}}
     private void fixture()throws Exception{
-        prefs("appearance").edit().putInt("theme",17).putInt("accent",-1).putInt(HomeStyle.KEY,0).putBoolean("simple-mode",false).putBoolean("home-compact",false).putBoolean("home-sims",true).putBoolean("home-weather",true).putBoolean("home-unread",true).putBoolean("home-contextual",true).putInt("lock-preview",0).putBoolean("lock-info",true).putBoolean("lock-media",false).commit();
+        SharedPreferences.Editor appearance=prefs("appearance").edit().putInt("theme",slate?Appearance.SLATE_THEME:17).putInt("accent",-1).putInt(HomeStyle.KEY,0).putBoolean("simple-mode",false).putBoolean("home-compact",false).putBoolean("home-sims",true).putBoolean("home-weather",true).putBoolean("home-unread",true).putBoolean("home-contextual",true).putInt("lock-preview",0).putBoolean("lock-info",true).putBoolean("lock-media",false);
+        if(slate){
+            appearance.putBoolean("unified-phone",true).putBoolean("list",false);
+            for(String key:prefs("appearance").getAll().keySet()){
+                if(key.startsWith("app-theme-"))appearance.remove(key);
+            }
+        }
+        appearance.commit();
         prefs("accessibility").edit().putInt("text",1).putBoolean("contrast",false).commit();
         prefs(HomeCanvasLayout.PREFERENCES).edit().clear().putInt("7x",0).commit();
         prefs("keyguard").edit().putBoolean("locked",false).commit();prefs("setup").edit().putBoolean("complete",true).commit();prefs("browser").edit().clear().commit();
@@ -170,12 +178,12 @@ public final class ShowcaseCapture extends Instrumentation {
     }
     private void closeWeb(){if(webVisible){getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).performGlobalAction(1);SystemClock.sleep(1000);webVisible=false;}}
     private void remove(File file){File[] children=file.listFiles();if(children!=null)for(File child:children)remove(child);file.delete();}
-    public void onCreate(Bundle args){start();}
+    public void onCreate(Bundle args){slate=args!=null&&"slate".equals(args.getString("theme"));start();}
     public void onStart(){Bundle result=new Bundle();try{
         getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
         awake=((PowerManager)getTargetContext().getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK|PowerManager.ACQUIRE_CAUSES_WAKEUP,"keyshell:documentation");awake.acquire(8*60000L);
         for(String name:new String[]{"appearance","accessibility","weather","keyguard","setup",HomeCanvasLayout.PREFERENCES,"settings-ui","clock","browser","files-ui","gallery"})snapshot(name);
-        shots=new File(getTargetContext().getFilesDir(),"showcase-shots");shots.mkdirs();fixture();home();mainPages();browser();
+        shots=new File(getTargetContext().getFilesDir(),slate?"showcase-slate":"showcase-shots");shots.mkdirs();fixture();home();mainPages();browser();
         result.putString("result","CAPTURED "+captures+" documentation scenes; local fixtures only");
     }catch(Throwable error){result.putString("error","after "+captures+" captures: "+android.util.Log.getStackTraceString(error));}finally{
         try{closeWeb();close();serving=false;if(server!=null)server.close();SystemClock.sleep(500);restore();UnreadState.refresh(getTargetContext());if(fixtures!=null)remove(fixtures);if(awake!=null&&awake.isHeld())awake.release();}catch(Throwable error){result.putString("restore_error",android.util.Log.getStackTraceString(error));}
