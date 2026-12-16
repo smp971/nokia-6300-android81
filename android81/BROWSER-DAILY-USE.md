@@ -76,6 +76,13 @@ than converted into hours of battery life.
 
 ## Newer WebView assessment
 
+On 17 December the Browser hub started reading only the last-page title and URL
+for its first screen. It also stopped building the same menu twice on its first
+resume. The existing browser history and bookmark format continues to work.
+One Android activity-start sample on TA-1286 measured 428 ms before and 218 ms
+after. Those timings end at the Android activity draw report and vary with
+cache state and background work.
+
 The handset currently selects `com.android.webview` 61.0.3163.98; its provider
 list contains only that package, with minimum version code 316409800 and
 multiprocess rendering disabled. A regular Chrome APK is not automatically an

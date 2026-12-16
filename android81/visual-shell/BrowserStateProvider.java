@@ -14,9 +14,13 @@ public final class BrowserStateProvider extends ContentProvider {
         if(Binder.getCallingUid()!=android.os.Process.myUid())throw new SecurityException("Own UID only");
         SharedPreferences p=getContext().getSharedPreferences("browser",Context.MODE_MULTI_PROCESS);
         Bundle result=new Bundle();
+        if ("last-page".equals(method)) {
+            readLastPage(result, p);
+            return result;
+        }
         if("snapshot".equals(method)){
             result.putString("bookmarks",BrowserStore.clean(p.getString("bookmarks","[]"),30).toString());result.putString("history",BrowserStore.clean(p.getString("history","[]"),50).toString());
-            result.putString("last-url",p.getString("last-url",""));result.putString("last-title",p.getString("last-title",""));
+            readLastPage(result, p);
             for(String setting:new String[]{"last-x","last-y","cursor-speed","font"})result.putInt(setting,p.getInt(setting,"font".equals(setting)?17:"cursor-speed".equals(setting)?1:0));return result;
         }
         SharedPreferences.Editor edit=p.edit();
@@ -37,6 +41,10 @@ public final class BrowserStateProvider extends ContentProvider {
             edit.putString(key,next.toString());
         }else throw new IllegalArgumentException("Unknown browser operation");
         if(!edit.commit())throw new IllegalStateException("Browser save failed");result.putBoolean("ok",true);return result;
+    }
+    private void readLastPage(Bundle result, SharedPreferences prefs) {
+        result.putString("last-url", prefs.getString("last-url", ""));
+        result.putString("last-title", prefs.getString("last-title", ""));
     }
     public Cursor query(Uri u,String[] p,String s,String[] a,String o){throw new UnsupportedOperationException();}
     public String getType(Uri u){return null;}public Uri insert(Uri u,ContentValues v){throw new UnsupportedOperationException();}

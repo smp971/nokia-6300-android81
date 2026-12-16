@@ -44,6 +44,26 @@ System notification and quick-settings layouts retain their Oreo structure.
 Custom app content is progressively styled, not completely redesigned by this
 foundation. This is not a replacement for the Android application framework.
 
+## Android action dialogs
+
+The Nokia Oreo overlay gives **Share** and **Open with** a visible background
+behind the focused target. Android's chooser still owns focus movement, target
+selection, intent flags, URI grants and the **Just once** and **Always** actions.
+The adjustment belongs to the ROM's Android UI and also appears when another
+app opens either dialog.
+
+A separate test app on TA-1286 exercised both dialogs with two fixture targets,
+including OK delivery to the selected activity and Back to the caller. The
+native permission and volume tests also passed with Android's own controls.
+
+Build the resource overlay against the exact Oreo framework and pinned AOSP
+layout sources. The signed overlay goes in the ROM's vendor overlay directory.
+First boot enables it for the primary user.
+
+```powershell
+python android81/build-chooser-overlay.py --layouts <aosp-o-framework-layouts> --framework-res <device-framework-res.apk> --output KeyShellChooser.apk
+```
+
 ## Build and deployment
 
 Use the pinned checkout and Java 8 described in [REBUILD.md](REBUILD.md).

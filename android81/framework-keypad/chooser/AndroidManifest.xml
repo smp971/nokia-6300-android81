@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="ro.leo.keypad.chooser" android:versionCode="3" android:versionName="3">
+    <uses-sdk android:minSdkVersion="27" android:targetSdkVersion="27" />
+    <overlay android:targetPackage="android" android:priority="610" />
+    <application android:hasCode="false" android:label="KeyShell chooser focus" />
+</manifest>

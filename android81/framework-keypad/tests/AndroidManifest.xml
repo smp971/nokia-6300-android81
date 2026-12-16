@@ -6,10 +6,31 @@
     <application android:label="Leo system keypad tests" android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".KeypadFixtureActivity" android:exported="false" />
         <activity android:name=".PermissionFixtureActivity" android:exported="false" />
+        <activity android:name=".ChooserFixtureActivity" android:exported="false" />
+        <activity android:name=".ChooserFixtureActivity$Receiver" android:exported="false" />
+        <activity-alias android:name=".ChooserFixtureA" android:label="Keypad test A"
+                android:targetActivity=".ChooserFixtureActivity$Receiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.leo.keypad-fixture" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".ChooserFixtureB" android:label="Keypad test B"
+                android:targetActivity=".ChooserFixtureActivity$Receiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.leo.keypad-fixture" />
+            </intent-filter>
+        </activity-alias>
     </application>
     <instrumentation android:name=".KeypadFrameworkTests" android:targetPackage="ro.leo.systemtests" />
     <instrumentation android:name=".NativeSystemUiTests" android:targetPackage="ro.leo.systemtests" />
     <instrumentation android:name=".SystemDialogsTests" android:targetPackage="ro.leo.systemtests" />
+    <instrumentation android:name=".ChooserTests" android:targetPackage="ro.leo.systemtests" />
     <instrumentation android:name=".KeypadNavigationV2Tests" android:targetPackage="ro.leo.systemtests" />
     <instrumentation android:name=".LeoNotificationsIntegrationTests" android:targetPackage="ro.leo.systemtests" />
 </manifest>

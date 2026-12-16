@@ -25,6 +25,12 @@ if [ ! -f /data/system/leo-firstboot/android-dark-v1 ] &&
         touch /data/system/leo-firstboot/android-dark-v1
     fi
 fi
+# The native chooser overlay is independent of the selected Android theme.
+if [ ! -f /data/system/leo-firstboot/chooser-focus-v1 ] &&
+        cmd overlay list --user 0 android | grep -q 'ro.leo.keypad.chooser'; then
+    cmd overlay enable --user 0 ro.leo.keypad.chooser &&
+        touch /data/system/leo-firstboot/chooser-focus-v1
+fi
 # Version this migration separately: ui-v1 predates the global menu/pointer
 # access and a wipe re-enables every factory launcher. Preserve other services.
 if [ ! -f /data/system/leo-firstboot/access-v2 ]; then

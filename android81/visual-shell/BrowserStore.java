@@ -14,6 +14,7 @@ final class BrowserStore {
         if(result==null)throw new IllegalStateException("Browser state unavailable");return result;
     }
     static Bundle snapshot(Context c){return request(c,"snapshot",null,null);}
+    static Bundle lastPage(Context c) { return request(c, "last-page", null, null); }
     static JSONArray records(Context c,String key){return clean(snapshot(c).getString(key,"[]"),key.equals("bookmarks")?30:50);}
     static JSONArray clean(String value,int limit){
         JSONArray out=new JSONArray();HashSet<String> seen=new HashSet<String>();

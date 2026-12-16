@@ -2,6 +2,25 @@
 
 **Nokia 6300 4G TA-1286 · target geometry for development unit 695d**
 
+## December 17 ROM and Recovery kit
+
+The local December 17 build pairs the clean KeyShell ROM ZIP with a Recovery
+compiled for that exact archive. It includes the Slate theme, the current
+KeyShell and keypad APKs, the native Android chooser focus overlay, and the
+verified internal-boot keypad wake patch and helper. The kit contains blank
+Android userdata.
+
+Use the December 17 Recovery with the December 17 ROM in
+`LeoRecovery/packages/`. The microSD kit also contains the original KaiOS
+restore archive and the verified stock partition backups. In Recovery, open
+**Install → Install from SD → Android + KeyShell** and choose the destination.
+
+- **Prepare on microSD** creates a separate Android system, data and cache.
+- **Install to eMMC** erases the phone's internal Android data.
+
+The QFIL archive targets the Recovery partition only. The new Recovery and ROM
+still need a hardware boot and clean-install trial.
+
 ## December 5 ROM
 
 1. Start the matching **KeyShell Recovery** from the December 5 release. If

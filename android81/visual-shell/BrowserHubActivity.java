@@ -23,7 +23,17 @@ public final class BrowserHubActivity extends LeoActivity {
     private EditText editor;
     private int engine;private Spinner provider;
     private String storedKey;private int storedIndex;private boolean hub;
-    protected void onResume(){super.onResume();if(root!=null&&!form){if(hub)home();else if(storedKey!=null)stored(storedKey);}}
+    private boolean hasResumed;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (hasResumed && !form) {
+            if (hub) home();
+            else if (storedKey != null) stored(storedKey);
+        }
+        hasResumed = true;
+    }
 
     protected void onCreate(Bundle state){
         super.onCreate(state);
@@ -37,7 +47,7 @@ public final class BrowserHubActivity extends LeoActivity {
         return getPackageManager().getLaunchIntentForPackage(FIREFOX) != null;
     }
     private void home(){
-        editor=null;provider=null;storedKey=null;hub=true;final Bundle saved=BrowserStore.snapshot(this);
+        editor=null;provider=null;storedKey=null;hub=true;final Bundle saved=BrowserStore.lastPage(this);
         final ArrayList<Integer> ids=new ArrayList<>();ArrayList<String> labels=new ArrayList<>();
         ids.add(0);labels.add(L.t("Browser web\nAdresă / căutare"));
         if(WebBrowserActivity.allowed(saved.getString("last-url",""))){ids.add(4);labels.add(L.t("Continuă ultima pagină")+"\n"+saved.getString("last-title",saved.getString("last-url")));}
