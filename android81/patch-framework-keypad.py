@@ -154,6 +154,22 @@ insert(path, anchor, '''    // LEO_SETTINGS_KEYPAD: the physical left softkey op
 ''' + anchor, 'LEO_SETTINGS_KEYPAD')
 print('Leo framework, SystemUI and Settings keypad sources ready')
 
+wifi_dir = args.source / 'packages/apps/Settings/src/com/android/settings/wifi'
+copy_changed(ROOT / 'framework-keypad/WifiKeypadNavigation.java', wifi_dir / 'WifiKeypadNavigation.java')
+wifi_dialog = wifi_dir / 'WifiDialog.java'
+insert(wifi_dialog, '        super.onCreate(savedInstanceState);\n', '''        super.onCreate(savedInstanceState);
+        // LEO_WIFI_EDITOR: move by fields and submit through the native validated button.
+        WifiKeypadNavigation.attach(this);
+''', 'LEO_WIFI_EDITOR')
+
+insert(path, '    public boolean dispatchKeyEvent(android.view.KeyEvent event) {\n', '''
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        // LEO_WIFI_LIST: let the RecyclerView follow focus and scroll beyond attached rows.
+        if (com.android.settings.wifi.WifiKeypadNavigation.useNativeList(this, event)) {
+            return super.dispatchKeyEvent(event);
+        }
+'''.lstrip('\n'), 'LEO_WIFI_LIST')
+
 anchor = '        return super.dispatchKeyEvent(event);\n    }\n\n    @Override\n    protected void onCreate'
 insert(path, anchor, '''        // LEO_SETTINGS_FOCUS: app-local helper also works before boot-classpath migration.
         if (com.android.internal.policy.LeoKeypadNavigation.dispatch(getWindow().getDecorView(), event)) {

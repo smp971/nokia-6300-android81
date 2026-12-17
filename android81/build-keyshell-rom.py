@@ -103,6 +103,9 @@ def build(args):
 
             for (package, path), apk in zip(PACKAGES, (args.visual, args.keypad)):
                 install_apk(package, path, apk, SIGNER_SHA256)
+            if args.settings:
+                install_apk("com.android.settings", "/priv-app/Settings/Settings.apk",
+                            args.settings, PLATFORM_SHA256)
             if args.chooser:
                 manifest = run(android / "aapt.exe", "dump", "xmltree", args.chooser, "AndroidManifest.xml")
                 if not re.search(r'android:targetPackage\([^)]*\)="android"', manifest):
@@ -129,6 +132,7 @@ def build(args):
                 + ("Boot includes the verified keypad wake change.\n" if args.wake_boot
                    else "Boot comes from the approved clean ROM.\n")
                 + ("Includes the native chooser focus overlay.\n" if args.chooser else "")
+                + ("Includes Android Wi-Fi keypad navigation.\n" if args.settings else "")
                 + "Packaged and checked offline. Hardware installation of this ZIP is pending.\n"
             ).encode()
             members["images/system.img"] = {"bytes": system.stat().st_size, "sha256": digest(system)}
@@ -170,6 +174,7 @@ if __name__ == "__main__":
     for option in ("base", "visual", "keypad", "output"):
         parser.add_argument("--" + option, required=True, type=Path)
     parser.add_argument("--chooser", type=Path)
+    parser.add_argument("--settings", type=Path, help="Signed, verified Android Settings APK")
     parser.add_argument("--wake-boot", type=Path)
     parser.add_argument("--wake-helper", type=Path)
     parser.add_argument("--wsl", default="Debian")

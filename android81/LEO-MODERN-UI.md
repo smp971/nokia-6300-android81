@@ -64,6 +64,19 @@ First boot enables it for the primary user.
 python android81/build-chooser-overlay.py --layouts <aosp-o-framework-layouts> --framework-res <device-framework-res.apk> --output KeyShellChooser.apk
 ```
 
+## Android Wi-Fi by keypad
+
+The Wi-Fi list uses Android's native focus and scroll behavior across all
+network rows. Press **OK** on a network. In the native dialog, **Up/Down**
+move among visible controls, and the keypad IME enters the password. Press
+the **left softkey** or move to the enabled **Connect** button and press
+**OK**. Android keeps control of credentials, validation, and association.
+
+The Settings-only update can be built from the AOSP keypad sources or with
+`build-settings-oem-lock-windows.py --wifi-keypad` and the verified Nokia
+Settings baseline. The ROM builder can embed that signed APK with
+`--settings`.
+
 ## Build and deployment
 
 Use the pinned checkout and Java 8 described in [REBUILD.md](REBUILD.md).

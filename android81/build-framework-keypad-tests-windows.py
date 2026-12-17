@@ -7,7 +7,7 @@ java=next((tools/'jdk').glob('*/bin/java.exe'));sdk=next((tools/'platform').glob
 build=Path(tempfile.mkdtemp(prefix='keypad-checks-',dir=root/'output'));classes=build/'classes';classes.mkdir()
 def run(*a):subprocess.run([str(x) for x in a],check=True)
 run(bt/'aapt.exe','package','-f','-M',root/'framework-keypad/tests/AndroidManifest.xml','-I',sdk,'-F',build/'base.apk')
-run(java.with_name('javac.exe'),'-encoding','UTF-8','-source','1.8','-target','1.8','-bootclasspath',sdk,'-d',classes,root/'framework-keypad/LeoKeypadNavigation.java',*sorted((root/'framework-keypad/tests').glob('*.java')))
+run(java.with_name('javac.exe'),'-encoding','UTF-8','-source','1.8','-target','1.8','-bootclasspath',sdk,'-d',classes,root/'framework-keypad/LeoKeypadNavigation.java',root/'framework-keypad/WifiKeypadNavigation.java',*sorted((root/'framework-keypad/tests').glob('*.java')))
 run(java,'-jar',bt/'lib/dx.jar','--dex','--output='+str(build/'classes.dex'),classes)
 with zipfile.ZipFile(build/'base.apk','a',zipfile.ZIP_DEFLATED) as z:z.write(build/'classes.dex','classes.dex')
 run(bt/'zipalign.exe','-f','4',build/'base.apk',build/'aligned.apk')
