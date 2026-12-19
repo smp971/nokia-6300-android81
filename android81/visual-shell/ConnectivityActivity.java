@@ -8,6 +8,7 @@ import android.net.wifi.*;
 import android.os.*;
 import android.provider.Settings;
 import android.text.InputType;
+import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 import java.lang.reflect.*;
 import java.util.*;
@@ -16,6 +17,12 @@ import java.util.*;
 public final class ConnectivityActivity extends LeoActivity {
     // Oreo's hidden WifiConfiguration.KeyMgmt.WPA2_PSK (SoftApManager mapping).
     private static final int AP_WPA2_PSK=4;
+    private static final String WIFI_TITLE="Wi-Fi";
+    private static final List<String> WIFI_CONTROLS=Arrays.asList(
+            "radio","connection","scan","add","android-settings");
+    private static final java.util.regex.Pattern WIFI_PROTECTED=
+            java.util.regex.Pattern.compile("WPA|RSN|SAE|OWE|WAPI|DPP|PRIVACY");
+    private enum WifiSecurity { OPEN, PSK, WEP, ENTERPRISE, OTHER }
     private WifiManager wifi;
     private BluetoothAdapter bluetooth;
     private BluetoothProfile input,a2dp,headset;
@@ -23,7 +30,7 @@ public final class ConnectivityActivity extends LeoActivity {
     private String hotspotResult="";
     private boolean registered, discoveryOwned;
     private final List<BluetoothDevice> devices=new ArrayList<>();
-    private final List<ScanResult> networks=new ArrayList<>();
+    private List<String> wifiRowKeys=Collections.emptyList();
     private final BroadcastReceiver updates=new BroadcastReceiver() {
         public void onReceive(Context context,Intent intent) {
             if(BluetoothDevice.ACTION_FOUND.equals(intent.getAction())) {
@@ -51,12 +58,15 @@ public final class ConnectivityActivity extends LeoActivity {
         filter.addAction(WifiManager.NETWORK_STATE_CHANGED_ACTION);
         filter.addAction(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION);
         filter.addAction("android.net.wifi.WIFI_AP_STATE_CHANGED");
-        filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
-        filter.addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED);
-        filter.addAction(BluetoothDevice.ACTION_FOUND);
-        filter.addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED);
-        filter.addAction("android.bluetooth.input.profile.action.CONNECTION_STATE_CHANGED");filter.addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED);filter.addAction(BluetoothA2dp.ACTION_PLAYING_STATE_CHANGED);filter.addAction(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);filter.addAction(BluetoothHeadset.ACTION_AUDIO_STATE_CHANGED);
-        registerReceiver(updates,filter); registered=true; show();
+        if(!"wifi".equals(kind)) {
+            filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
+            filter.addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED);
+            filter.addAction(BluetoothDevice.ACTION_FOUND);
+            filter.addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED);
+            filter.addAction("android.bluetooth.input.profile.action.CONNECTION_STATE_CHANGED");filter.addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED);filter.addAction(BluetoothA2dp.ACTION_PLAYING_STATE_CHANGED);filter.addAction(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);filter.addAction(BluetoothHeadset.ACTION_AUDIO_STATE_CHANGED);
+        }
+        registerReceiver(updates,filter); registered=true;
+        if(!"wifi".equals(kind) || !form) show();
     }
     protected void onPause() { if(registered) unregisterReceiver(updates); registered=false; super.onPause(); }
     protected void onDestroy() {
@@ -94,49 +104,128 @@ public final class ConnectivityActivity extends LeoActivity {
     }
     private void showWifi() {
         if(wifi==null) { notice(L.t("Wi-Fi indisponibil")); finish(); return; }
-        int selected=selection();
         int state=wifi.getWifiState();
-        String status=state==WifiManager.WIFI_STATE_ENABLED?L.t("Pornit"):state==WifiManager.WIFI_STATE_DISABLED?L.t("Oprit"):state==WifiManager.WIFI_STATE_ENABLING?L.t("Se pornește…"):state==WifiManager.WIFI_STATE_DISABLING?L.t("Se oprește…"):L.t("Eroare");
         WifiInfo info=wifi.getConnectionInfo();
-        String current=info!=null && info.getNetworkId()!=-1?info.getSSID().replace("\"",""):L.t("Neconectat");
+        String current=info!=null && info.getNetworkId()!=-1?info.getSSID():L.t("Neconectat");
+        if(current!=null && current.length()>=2 && current.startsWith("\"") && current.endsWith("\""))
+            current=current.substring(1,current.length()-1);
+        renderWifi(state,current,state==WifiManager.WIFI_STATE_ENABLED?wifi.getScanResults():null);
+    }
+
+    void renderWifi(int state,String current,List<ScanResult> scanResults) {
+        String status=state==WifiManager.WIFI_STATE_ENABLED?L.t("Pornit"):state==WifiManager.WIFI_STATE_DISABLED?L.t("Oprit"):state==WifiManager.WIFI_STATE_ENABLING?L.t("Se pornește…"):state==WifiManager.WIFI_STATE_DISABLING?L.t("Se oprește…"):L.t("Eroare");
         final ArrayList<String> rows=new ArrayList<>(Arrays.asList("Wi-Fi · "+status,L.t("Conexiune · ")+current,L.t("Caută rețele"),L.t("Adaugă rețea"),L.t("Setări Android")));
-        networks.clear();
-        if(wifi.isWifiEnabled()) {
-            List<ScanResult> results=new ArrayList<>(wifi.getScanResults());
-            Collections.sort(results,new Comparator<ScanResult>() { public int compare(ScanResult a,ScanResult b) { return Integer.compare(b.level,a.level); }});
-            Set<String> seen=new HashSet<>();
-            for(ScanResult scan:results) if(!scan.SSID.isEmpty() && seen.add(scan.SSID)) {
-                networks.add(scan); rows.add(scan.SSID+" · "+(scan.capabilities.contains("PSK")?"WPA/WPA2":scan.capabilities.contains("WEP")||scan.capabilities.contains("EAP")?L.t("Alte setări"):L.t("Deschisă")));
-            }
+        final List<ScanResult> networks=wifiNetworks(scanResults);
+        List<String> keys=new ArrayList<>(WIFI_CONTROLS);
+        for(ScanResult scan:networks) {
+            WifiSecurity security=wifiSecurity(scan);
+            keys.add(wifiRowKey(scan));
+            String label=security==WifiSecurity.PSK?"WPA/WPA2":security==WifiSecurity.OPEN?L.t("Deschisă"):L.t("Alte setări");
+            rows.add(scan.SSID+" · "+label);
         }
-        list("Wi-Fi",rows,selected,new Choice() { public void pick(int i) {
+
+        if(wifiRowKeys.equals(keys) && replaceRows(WIFI_TITLE,rows)) return;
+        int previous=selection();
+        // The base list restores an existing row by stable identity. If the
+        // selected access point disappeared, return to Find networks.
+        int fallback=previous>=WIFI_CONTROLS.size() && previous<wifiRowKeys.size()
+                && !keys.contains(wifiRowKeys.get(previous))?2:0;
+        wifiRowKeys=keys;
+        list(WIFI_TITLE,rows,fallback,new Choice() { public void pick(int i) {
             if(i==0) { if(!wifi.isWifiEnabled() && apState()!=11) { notice(L.t("Oprește întâi hotspotul")); return; } if(!wifi.setWifiEnabled(!wifi.isWifiEnabled())) notice(L.t("Cererea Wi-Fi a fost refuzată")); }
             else if(i==1) notice(L.t("Starea conexiunii se actualizează automat"));
             else if(i==2) { if(!wifi.isWifiEnabled()) notice(L.t("Pornește întâi Wi-Fi")); else if(locationReady() && !wifi.startScan()) notice(L.t("Scanarea nu a pornit")); }
             else if(i==3) networkForm("",false);
             else if(i==4) androidPage(Settings.ACTION_WIFI_SETTINGS);
-            else if(i-5<networks.size()) {
-                ScanResult scan=networks.get(i-5);
-                if(scan.capabilities.contains("EAP")||scan.capabilities.contains("WEP")) { notice(L.t("Această securitate se configurează în Android")); androidPage(Settings.ACTION_WIFI_SETTINGS); }
-                else networkForm(scan.SSID,scan.capabilities.contains("PSK"));
+            else {
+                ScanResult scan=networks.get(i-WIFI_CONTROLS.size());
+                WifiSecurity security=wifiSecurity(scan);
+                if(security==WifiSecurity.PSK) networkForm(scan.SSID,true);
+                else if(security==WifiSecurity.OPEN) confirmOpenWifi(scan.SSID);
+                else {
+                    notice(L.t("Această securitate se configurează în Android"));
+                    androidPage(Settings.ACTION_WIFI_SETTINGS);
+                }
             }
         }},L.t("Actualiz."),new Runnable(){ public void run(){show();}});
     }
+
+    @Override String rowMemoryKey(String title,int index,String label) {
+        if(WIFI_TITLE.equals(title) && index<wifiRowKeys.size()) return wifiRowKeys.get(index);
+        return super.rowMemoryKey(title,index,label);
+    }
+
+    private static WifiSecurity wifiSecurity(ScanResult scan) {
+        String caps=scan.capabilities;
+        if(caps==null) return WifiSecurity.OTHER;
+        if(caps.contains("WEP")) return WifiSecurity.WEP;
+        if(caps.contains("EAP")) return WifiSecurity.ENTERPRISE;
+        if(caps.contains("PSK") && !caps.contains("WAPI")) return WifiSecurity.PSK;
+        return caps.contains("ESS") && !WIFI_PROTECTED.matcher(caps).find()
+                ?WifiSecurity.OPEN:WifiSecurity.OTHER;
+    }
+
+    private static String wifiRowKey(ScanResult scan) {
+        return wifiSecurity(scan).name()+"\u0000"+scan.SSID;
+    }
+
+    private static List<ScanResult> wifiNetworks(List<ScanResult> results) {
+        Map<String,ScanResult> strongest=new HashMap<>();
+        if(results!=null) for(ScanResult scan:results) {
+            if(scan==null || scan.SSID==null || scan.SSID.isEmpty()) continue;
+            String key=wifiRowKey(scan);
+            ScanResult previous=strongest.get(key);
+            if(previous==null || previous.level<scan.level) strongest.put(key,scan);
+        }
+        List<ScanResult> networks=new ArrayList<>(strongest.values());
+        Collections.sort(networks,new Comparator<ScanResult>() {
+            public int compare(ScanResult a,ScanResult b) {
+                int signal=Integer.compare(b.level,a.level);
+                return signal!=0?signal:wifiRowKey(a).compareTo(wifiRowKey(b));
+            }
+        });
+        return networks;
+    }
+
     private static String quoted(String value) { return "\""+value.replace("\\","\\\\").replace("\"","\\\"")+"\""; }
     private void networkForm(String name,boolean secured) {
         LinearLayout panel=fields(L.t("Conectare Wi-Fi"));
-        final EditText ssid=field(panel,L.t("Nume rețea (SSID)"),name,InputType.TYPE_CLASS_TEXT);
-        final EditText password=field(panel,L.t("Parolă · gol pentru deschisă"),"",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        final EditText ssid;
+        if(secured) {
+            ssid=null;
+            panel.addView(text(name,18));
+        } else {
+            ssid=field(panel,L.t("Nume rețea (SSID)"),name,InputType.TYPE_CLASS_TEXT);
+            ssid.setImeOptions(EditorInfo.IME_ACTION_NEXT);
+        }
+        final EditText password=field(panel,secured?L.t("Parolă"):L.t("Parolă · gol pentru deschisă"),
+                "",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        password.setImeOptions(EditorInfo.IME_ACTION_DONE|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        password.setSaveEnabled(false);
         back=new Runnable(){public void run(){show();}};
         left=new Runnable(){public void run(){
-            final String network=ssid.getText().toString(), key=password.getText().toString();
+            final String network=ssid==null?name:ssid.getText().toString(), key=password.getText().toString();
             if(network.isEmpty() || network.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>32) { notice(L.t("SSID: 1–32 octeți")); return; }
             if(secured && key.isEmpty()) { notice(L.t("Rețeaua cere parolă")); return; }
             if(!key.isEmpty() && !(key.length()>=8 && key.length()<=63) && !key.matches("[0-9a-fA-F]{64}")) { notice(L.t("Parolă WPA: 8–63 caractere sau 64 hex")); return; }
-            if(key.isEmpty()) { options(L.t("Rețea fără parolă?"),new String[]{L.t("Conectează"),L.t("Anulează")},new Choice(){public void pick(int i){if(i==0) connectWifi(network,key);}}); }
+            if(key.isEmpty()) confirmOpenWifi(network);
             else connectWifi(network,key);
         }};
-        footer(L.t("Conectare"),"",L.t("Înapoi")); ssid.requestFocus();
+        password.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            public boolean onEditorAction(TextView view,int action,android.view.KeyEvent event) {
+                if(action!=EditorInfo.IME_ACTION_DONE || !form || view!=getCurrentFocus()) return false;
+                left.run();
+                return true;
+            }
+        });
+        footer(L.t("Conectare"),L.t("Conectează"),L.t("Înapoi"));
+        if(ssid==null) password.requestFocus();
+        else ssid.requestFocus();
+    }
+
+    private void confirmOpenWifi(final String name) {
+        options(L.t("Rețea fără parolă?")+"\n"+name,new String[]{L.t("Conectează"),L.t("Anulează")},
+                new Choice(){public void pick(int i){if(i==0) connectWifi(name,"");}});
     }
     private void connectWifi(String name,String password) {
         if(!wifi.isWifiEnabled()) { notice(L.t("Pornește întâi Wi-Fi")); return; }
