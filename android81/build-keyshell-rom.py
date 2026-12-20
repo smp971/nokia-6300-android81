@@ -17,6 +17,8 @@ SIGNER_SHA256 = "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5d
 PLATFORM_SHA256 = "c8a2e9bccf597c2fb6dc66bee293fc13f2fc47ec77bc6b2b0d52c11f51192ab8"
 WAKE_BOOT_SHA256 = "434ec1381679d00e1c284897b5411e7c720491bd6ddfa933c7619f22dbbffeb5"
 WAKE_HELPER_SHA256 = "0f68f6544f3d95d4e23ee6a87f2b417170c404e44e570d9a3f73f176fbfc0d5a"
+VM_BMS_SHA256 = "c2a48403953f24fdac51428faf3cf9dc321d28e46527b5144213914f3ee32918"
+VM_BMS_INIT = ROOT / "device/nokia/leo/init.leo.vm-bms.rc"
 PACKAGES = (
     ("ro.leo.visual", "/priv-app/LeoVisual/LeoVisual.apk"),
     ("ro.leo.keypad", "/app/LeoKeypad/LeoKeypad.apk"),
@@ -58,6 +60,8 @@ def build(args):
         digest(args.wake_boot) != WAKE_BOOT_SHA256 or digest(args.wake_helper) != WAKE_HELPER_SHA256
     ):
         raise ValueError("Unexpected keypad wake boot or helper")
+    if args.vm_bms and digest(args.vm_bms) != VM_BMS_SHA256:
+        raise ValueError("Expected the original VM-BMS binary from the verified TA-1286 stock system")
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory(prefix="keyshell-rom-", dir=args.output.parent) as tmp:
@@ -117,6 +121,11 @@ def build(args):
                 overlays.append(write("/etc/leo-first-setup.sh", setup))
             if args.wake_helper:
                 overlays.append(write("/bin/leo-keylight", args.wake_helper, mode=0o755))
+            if args.vm_bms:
+                service = work / "leo-vm-bms.rc"
+                service.write_bytes(VM_BMS_INIT.read_bytes().replace(b"\r\n", b"\n"))
+                overlays.append(write("/bin/vm_bms", args.vm_bms, mode=0o755))
+                overlays.append(write("/etc/init/leo-vm-bms.rc", service))
             wsl("e2fsck", "-f", "-n", linux(system))
             print("System filesystem and embedded runtime components verified.", flush=True)
 
@@ -133,6 +142,7 @@ def build(args):
                    else "Boot comes from the approved clean ROM.\n")
                 + ("Includes the native chooser focus overlay.\n" if args.chooser else "")
                 + ("Includes Android Wi-Fi keypad navigation.\n" if args.settings else "")
+                + ("Starts the original Nokia VM-BMS battery service after Android boots.\n" if args.vm_bms else "")
                 + "Packaged and checked offline. Hardware installation of this ZIP is pending.\n"
             ).encode()
             members["images/system.img"] = {"bytes": system.stat().st_size, "sha256": digest(system)}
@@ -177,5 +187,6 @@ if __name__ == "__main__":
     parser.add_argument("--settings", type=Path, help="Signed, verified Android Settings APK")
     parser.add_argument("--wake-boot", type=Path)
     parser.add_argument("--wake-helper", type=Path)
+    parser.add_argument("--vm-bms", type=Path, help="Verified original Nokia VM-BMS binary")
     parser.add_argument("--wsl", default="Debian")
     build(parser.parse_args())

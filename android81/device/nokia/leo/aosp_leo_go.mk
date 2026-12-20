@@ -17,6 +17,13 @@ PRODUCT_COPY_FILES += \
     device/nokia/leo/init.leo.keylight.rc:system/etc/init/init.leo.keylight.rc \
     frameworks/av/media/libstagefright/data/media_codecs_google_audio.xml:system/etc/media_codecs_google_audio.xml
 
+# Supply the private TA-1286 stock binary verified by build-keyshell-rom.py.
+ifneq ($(wildcard device/nokia/leo/local/vm_bms),)
+PRODUCT_COPY_FILES += \
+    device/nokia/leo/local/vm_bms:system/bin/vm_bms \
+    device/nokia/leo/init.leo.vm-bms.rc:system/etc/init/leo-vm-bms.rc
+endif
+
 # First framework bring-up uses the software display stack verified on this phone.
 PRODUCT_PACKAGES += \
     audio.a2dp.default \

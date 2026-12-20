@@ -2,6 +2,20 @@
 
 **Nokia 6300 4G TA-1286 · target geometry for development unit 695d**
 
+## ROM with the Nokia battery service
+
+The ROM builder accepts `--vm-bms` with `/system/bin/vm_bms` extracted
+from the verified original TA-1286 system image. It checks the stock
+binary's SHA-256, installs it under `/system/bin` and adds the Android
+init service. On a Nokia Leo with the MSM8909 board, init grants the
+service the stock battery-device permissions and starts it when Android
+finishes booting. Existing charging limits are set by the kernel's charger
+driver and battery profile.
+
+The same binary can be placed in `device/nokia/leo/local/vm_bms` for the
+AOSP Leo Go product. Keep this stock component outside the source repository.
+Use the Recovery built for the exact updated ROM ZIP.
+
 ## December 17 ROM and Recovery kit
 
 The local December 17 build pairs the clean KeyShell ROM ZIP with a Recovery
