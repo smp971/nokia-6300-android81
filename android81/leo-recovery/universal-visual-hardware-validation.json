@@ -1,0 +1,21 @@
+{
+  "release_tag": "keyshell-recovery-universal-v1.1",
+  "device": "Nokia 6300 4G TA-1286, development unit 695d",
+  "recovery_partition_bytes": 33554432,
+  "only_partition_flashed": "recovery",
+  "base_recovery_sha256": "e854d67ebd4c5730e0956cf982da2465af115d2034d7950830215bcad4aa255b",
+  "image_sha256": "e800a9769227e4341f620807c4a4c138d557eba1c75a204dcfb7794596710884",
+  "native_sha256": "cee87bb1f78bc6191f4c8e525aa6eec7fea0dd945cd189238bd6768a4e415f8b",
+  "selector_sha256": "e74d6e316d99e6932ddd8567ee6c63c4caa61b117334e7584fe46464670825e7",
+  "recovery_partition_verified": true,
+  "direct_boot_validated": true,
+  "keypad_navigation_validated": true,
+  "signed_zip_selection_validated": [
+    "KeyShell Android 8.1 with Nokia VM-BMS",
+    "KaiOS Original"
+  ],
+  "existing_microsd_profiles_preserved": true,
+  "emmc_and_microsd_confirmations_cancelled_on_device": true,
+  "new_profile_preparation_and_one_shot_request_tested_on_pc": true,
+  "rom_install_validated": false
+}

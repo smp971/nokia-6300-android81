@@ -48,15 +48,64 @@ accept; Back/right softkey/red return. Actions trigger on key release; held-key
 repeat cannot confirm installation. Every write confirmation defaults to
 **Cancel**.
 
-The pinned Android and KaiOS install route accepts the exact two ZIPs verified during its build.
-Archive size/SHA-256 and image hashes are compiled into the executable. Changed
-archives and other versions are rejected by that path. Another ROM build
-requires a regenerated catalog and rebuilt recovery. The **Other ZIPs** menu
-provides a separate route for compatible non-A/B packages. Sideload and
-automatic updates remain outside that menu. OTA/BCB/cache commands are
-not automatically executed at startup.
+## Signed ROM ZIPs
 
-## Destination choice · December source update
+In a Recovery built with the KeyShell package public key, open **Install →
+Install from SD** and pick the signed Android or KaiOS ZIP on the card. The
+filename can change. One Recovery build accepts successive ROM versions that
+use the same signing key, device profile and package format. Compatibility is
+currently scoped to the Nokia 6300 4G TA-1286 development unit `695d`.
+
+**Universal v1.1** includes a 32 MiB Recovery image and the checked root ADB
+installer. The hardware trial verified the partition readback, direct Recovery
+boot, keypad navigation, both signed ZIPs and the confirmation screens.
+[Exact image and test results](leo-recovery/universal-visual-hardware-validation.json)
+
+- The ZIP picker wraps the selected filename below the list. Once its signature
+  is verified, Recovery shows the platform name and available card space.
+- **Install to eMMC** checks the physical partition geometry and the original
+  backups. Recovery extracts and verifies every destination image before the
+  first partition write. The orange confirmation lists the affected partitions.
+- **Prepare microSD** writes a separate System, Data and Cache to the card.
+  Extraction, image creation and readback verification show their own progress.
+  Recovery keeps the signed manifest with the profile. The boot selector
+  verifies the signature and the System image again when starting from the
+  card. Select **Boot from microSD** on the completion screen to request a
+  one-shot boot. An existing profile is kept in place. Leave about 1.4 GiB
+  free after copying the ZIP.
+- **Legacy packages** appears if the build includes older ZIP pins. Earlier
+  Recovery binaries still use their original catalog. **Other ZIPs** remains
+  available for standard non-A/B installers.
+
+The signed format uses a versioned manifest, RSA-3072 with SHA-256 through
+Recovery's existing crypto library, and SHA-256 for each image. The manifest
+declares the OS and whether the embedded SD boot environment supports it.
+Recovery owns the partition map and the write order. Signature verification
+applies even when **Signature: OFF** is selected for other ZIPs. The signed ROM
+route installs images directly. OTA startup commands are ignored.
+
+### Build and sign independently
+
+Keep the private signing key in your local release storage. Export its public
+key once with `openssl pkey -in keyshell-release.pem -pubout -out keyshell-public.pem`.
+Supply the public key to the Recovery build. To enable Android from microSD,
+also supply the verified stable Leo boot image and the existing SD bootstrap
+and blank filesystem templates. These inputs establish the SD boot ABI shipped
+by that Recovery.
+
+```powershell
+python android81/build-leo-recovery.py --candidate-only --package-public-key keyshell-public.pem --leo-sd-boot-base leo-boot.img --leo-sd-assets sd-assets --output android81/output/universal-recovery
+python android81/sign-keyshell-rom.py clean-android.zip --platform android --enable-sd --signing-key keyshell-release.pem --output keyshell-android-signed.zip
+python android81/sign-keyshell-rom.py kaios-original-restore-695d.zip --platform kaios --enable-sd --signing-key keyshell-release.pem --output keyshell-kaios-signed.zip
+```
+
+Use `--enable-sd` only for releases known to run with that SD boot ABI. Omitting
+it produces an eMMC-only ZIP. The KaiOS packager validates the original boot and
+system from this handset. Pass `--legacy-leo-sd` with the older clean ROM if you
+need its pre-existing SD profile to continue to boot. A production recovery
+image requires its own handset validation.
+
+## Destination choice in the December builds
 
 The new menu offers **Android + KeyShell** and **KaiOS**, then **Install to eMMC**
 or **Prepare on microSD**. Both routes use the approved archive for the selected
@@ -93,8 +142,8 @@ A/B OTAs using `payload.bin` alone are outside this route.
   storage. Use packages from a maintainer you trust for this device.
 - **Signature: ON** hands the ZIP to the original recovery and its trusted
   keys. Use FAT32 microSD for the original recovery mount path.
-- **Install from SD → Android + KeyShell / KaiOS** continues to check the
-  pinned ZIP and partition SHA-256 values in both signature settings.
+- **Install from SD** verifies the signed manifest or the legacy package pins,
+  plus the image hashes, in both signature settings.
 - If an installer asks for a cache wipe, KeyShell Recovery reports the request.
   **Tools → Wipe cache** remains a separate action.
 

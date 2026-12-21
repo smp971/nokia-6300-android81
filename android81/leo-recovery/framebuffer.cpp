@@ -68,12 +68,28 @@ void gr_fill(int x1,int y1,int x2,int y2) {
     x1=std::max(0,x1);y1=std::max(0,y1);x2=std::min((int)var.xres,x2);y2=std::min((int)var.yres,y2);
     for(int y=y1;y<y2;++y)for(int x=x1;x<x2;++x)point(x,y,alpha);
 }
-void gr_text(const GRFont* value,int x,int y,const char* text,bool bold) {
-    for(;*text;++text,x+=value->char_width) {
+namespace {
+template<bool compact>
+void drawText(const GRFont* value,int x,int y,const char* text,bool bold) {
+    const int glyphWidth=compact?std::max(1,value->char_width-2):value->char_width;
+    const int glyphHeight=compact?std::max(1,value->char_height-4):value->char_height;
+    for(;*text;++text,x+=glyphWidth) {
         unsigned ch=(unsigned char)*text;if(ch<32||ch>126)ch='?';
-        for(int row=0;row<value->char_height;++row)for(int col=0;col<value->char_width;++col) {
-            size_t pos=(size_t)(row+(bold?value->char_height:0))*value->texture->row_bytes+(ch-32)*value->char_width+col;
-            point(x+col,y+row,value->texture->data[pos]*alpha/255);
+        for(int row=0;row<glyphHeight;++row) {
+            const int sourceRow=compact?row*value->char_height/glyphHeight:row;
+            const size_t start=(size_t)(sourceRow+(bold?value->char_height:0))*value->texture->row_bytes+
+                               (ch-32)*value->char_width;
+            for(int col=0;col<glyphWidth;++col) {
+                const int sourceCol=compact?col*value->char_width/glyphWidth:col;
+                point(x+col,y+row,value->texture->data[start+sourceCol]*alpha/255);
+            }
         }
     }
+}
+}
+void gr_text(const GRFont* value,int x,int y,const char* text,bool bold) {
+    drawText<false>(value,x,y,text,bold);
+}
+void gr_text_compact(const GRFont* value,int x,int y,const char* text,bool bold) {
+    drawText<true>(value,x,y,text,bold);
 }

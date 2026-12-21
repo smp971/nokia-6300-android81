@@ -1,10 +1,6 @@
-"""Build a private standalone Leo Recovery candidate; never contacts the phone.
-
-Native installation accepts only the exact verified ZIPs pinned into this build.
-No stock signature checks are disabled: this is a separate custom recovery UI.
-"""
+"""Build a private standalone Leo Recovery candidate; never contacts the phone."""
 from pathlib import Path
-import argparse, gzip, hashlib, importlib.util, json, shutil, stat, struct, subprocess, zipfile
+import argparse, gzip, hashlib, importlib.util, json, re, shutil, stat, struct, subprocess, zipfile
 import recovery_image
 import kaios_sd_ramdisk
 
@@ -63,20 +59,16 @@ def blank_image(raw_path, expected_size):
     return digest.hexdigest()
 
 
-def add_leo_sd(entries, archive_path, catalog, assets, legacy_archive=None):
-    images = {item['name']: item for item in catalog['images']}
+def add_leo_sd(entries, boot, assets, system_sha=None, legacy_archive=None):
+    boot_sha = hashlib.sha256(boot).hexdigest()
     legacy_system = None
     if legacy_archive:
         legacy = bundle.verify(legacy_archive)
-        if legacy['schema'] != 2 or legacy['files']['images/boot.img']['sha256'] != images['boot']['sha256']:
+        if legacy['schema'] != 2 or legacy['files']['images/boot.img']['sha256'] != boot_sha:
             raise ValueError('Previous Leo SD ROM must share the approved Leo boot image')
         legacy_system = legacy['files']['images/system.img']['sha256']
-        if legacy_system == images['system']['sha256']:
+        if legacy_system == system_sha:
             raise ValueError('Previous Leo SD ROM must provide a different System image')
-    with zipfile.ZipFile(archive_path) as archive:
-        boot = archive.read('images/boot.img')
-    if hashlib.sha256(boot).hexdigest() != images['boot']['sha256']:
-        raise ValueError('Approved Leo boot image changed')
     root = recovery_image.unpack(boot)['entries']
     internal = b'Validated internal Android partitions.\n'
     for name in ('init', 'init.android', 'sbin/leo-framework-mount', 'system/bin/sh',
@@ -110,7 +102,8 @@ def add_leo_sd(entries, archive_path, catalog, assets, legacy_archive=None):
         recovery_image.add(root,'firmware',b'',stat.S_IFDIR|0o755)
     recovery_image.add(root,'leo-sd',b'',stat.S_IFDIR|0o700)
     recovery_image.add(root,'leo-framework-sd-v1',b'Leo SD loop storage.\n',stat.S_IFREG|0o644)
-    recovery_image.add(root,'leo-system.sha256',images['system']['sha256'].encode(),stat.S_IFREG|0o644)
+    if system_sha:
+        recovery_image.add(root,'leo-system.sha256',system_sha.encode(),stat.S_IFREG|0o644)
     if legacy_system:
         recovery_image.add(root,'leo-system-legacy.sha256',legacy_system.encode(),stat.S_IFREG|0o644)
     recovery_image.add(root,'leo-templates',b'',stat.S_IFDIR|0o700)
@@ -126,15 +119,17 @@ def add_leo_sd(entries, archive_path, catalog, assets, legacy_archive=None):
         path='leo-android-root/'+name
         recovery_image.add(entries,path,body,fields[1])
         entries[path][0][2:4]=fields[2:4]
-    return {'boot_source_sha256':images['boot']['sha256'],'system_sha256':images['system']['sha256'],
+    return {'boot_source_sha256':boot_sha,'system_sha256':system_sha,
             'legacy_system_sha256':legacy_system,
             'bootstrap_sha256':hashlib.sha256(bootstrap).hexdigest(),
             'radio_start_sha256':hashlib.sha256(radio_start).hexdigest(),'templates':templates}
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--fresh',type=Path,default=ROOT/'output/recovery-bundles/final/leo-fresh-0.14.0-dev-20261027-232615.zip')
-    parser.add_argument('--stock',type=Path,default=ROOT/'output/recovery-entry-kit/kaios-original-restore-695d.zip')
+    parser.add_argument('--fresh',type=Path,help='Optional legacy Android ZIP to continue pinning')
+    parser.add_argument('--stock',type=Path,help='Optional legacy KaiOS ZIP to continue pinning')
+    parser.add_argument('--package-public-key',type=Path,
+                        help='PEM public key for independently released KeyShell ZIPs')
     parser.add_argument('--output',type=Path,default=ROOT/'output/leo-recovery')
     parser.add_argument('--candidate-only',action='store_true',help='Emit an offline candidate and report without packaging an installer')
     native_mode=parser.add_mutually_exclusive_group()
@@ -146,6 +141,8 @@ def main():
                         help='Static ARM uMTP Responder binary for a local USB MTP candidate')
     parser.add_argument('--leo-sd-assets',type=Path,
                         help='Directory with the Leo SD bootstrap and empty data.img.gz and cache.img.gz')
+    parser.add_argument('--leo-sd-boot-base',type=Path,
+                        help='Stable Leo SD bootstrap boot image, independent of install ZIPs')
     parser.add_argument('--legacy-leo-sd',type=Path,
                         help='Previously approved Leo clean ROM whose SD System stays bootable')
     args=parser.parse_args()
@@ -155,9 +152,24 @@ def main():
         parser.error('--mtp-responder currently requires --candidate-only')
     if args.legacy_leo_sd and not args.leo_sd_assets:
         parser.error('--legacy-leo-sd requires --leo-sd-assets')
+    if not args.package_public_key:
+        args.fresh = args.fresh or ROOT/'output/recovery-bundles/final/leo-fresh-0.14.0-dev-20261027-232615.zip'
+        args.stock = args.stock or ROOT/'output/recovery-entry-kit/kaios-original-restore-695d.zip'
+    if args.leo_sd_assets and not (args.leo_sd_boot_base or args.fresh):
+        parser.error('--leo-sd-assets requires --leo-sd-boot-base or --fresh')
+    if args.leo_sd_boot_base and not args.leo_sd_assets:
+        parser.error('--leo-sd-boot-base requires --leo-sd-assets')
+    public_key = args.package_public_key.read_text(encoding='ascii') if args.package_public_key else ''
+    if args.package_public_key:
+        if not re.fullmatch(r'-----BEGIN PUBLIC KEY-----\n(?:[A-Za-z0-9+/=]+\n)+-----END PUBLIC KEY-----\n?', public_key):
+            parser.error('--package-public-key must be a PEM public key')
     out=args.output.resolve();out.mkdir(parents=True,exist_ok=True)
-    catalog={};packed=[];header=['#pragma once','#include "policy.h"','using leo::Image;using leo::Bundle;']
+    catalog={};packed=[];header=['#pragma once','#include "policy.h"','using leo::Image;using leo::Bundle;',
+                                'static constexpr char kPackagePublicKey[] = '+json.dumps(public_key)+';']
     for symbol,path,title,schema in [('Fresh',args.fresh,'Leo 0.14 / clean',2),('Stock',args.stock,'KaiOS original',1)]:
+        if path is None:
+            header.append('static const Bundle k'+symbol+'={"","","",0,false,nullptr,0};')
+            continue
         meta=bundle.verify(path)
         if meta['schema']!=schema:raise ValueError('Unexpected package schema')
         digest=sha(path);names=bundle.flash_order(meta);items=[]
@@ -174,6 +186,8 @@ def main():
     header+=['struct PinnedZipImage {const char* archiveSha;const char* name;uint64_t offset;uint32_t compressed,uncompressed,crc;uint16_t method;};','static const PinnedZipImage kZipImages[]={']
     for archive_sha,name,values in packed:
         header.append('{'+','.join([json.dumps(archive_sha),json.dumps(name),str(values[0])+'ULL']+[str(x)+'U' for x in values[1:]])+'},')
+    if not packed:
+        header.append('{"","",0,0,0,0,0},')
     header+=['};','struct Original {const char* filename;uint64_t bytes;const char* sha;};','static const Original kOriginals[]={']
     for name,(size,digest) in bundle.STOCK_BACKUPS.items():header.append('{'+','.join([json.dumps(name),str(size)+'ULL',json.dumps(digest)])+'},')
     header+=['};','static const Image kBackupImages[]={',
@@ -185,7 +199,7 @@ def main():
     if args.catalog_only:
         print(f'Generated native catalog: {path}',flush=True)
         return
-    native_sources=('Android.mk','recovery.cpp','framebuffer.cpp','rgb565.h','policy.h','selector.cpp')
+    native_sources=('Android.mk','recovery.cpp','framebuffer.cpp','rgb565.h','policy.h','selector.cpp','signed_package.h')
     inputs={name:sha(ROOT/'leo-recovery'/name) for name in native_sources}
     inputs['catalog_generated.h']=sha(path)
     stamp=out/'native-build.json'
@@ -214,7 +228,17 @@ def main():
     recovery_image.add(entries,'kaios-root',b'',stat.S_IFDIR|0o755)
     for name,(fields,body) in kaios_sd_ramdisk.embedded(stock_path.read_bytes()).items():
         recovery_image.add(entries,'kaios-root/'+name,body,fields[1]);entries['kaios-root/'+name][0][2:4]=fields[2:4]
-    leo_sd = add_leo_sd(entries,args.fresh,catalog['fresh'],args.leo_sd_assets,args.legacy_leo_sd) if args.leo_sd_assets else None
+    leo_sd = None
+    if args.leo_sd_assets:
+        pinned = {entry['name']: entry['sha256'] for entry in catalog.get('fresh', {}).get('images', [])}
+        if args.leo_sd_boot_base:
+            boot = args.leo_sd_boot_base.read_bytes()
+        else:
+            with zipfile.ZipFile(args.fresh) as archive:
+                boot = archive.read('images/boot.img')
+        if pinned and hashlib.sha256(boot).hexdigest() != pinned['boot']:
+            raise ValueError('Approved Leo SD boot image changed')
+        leo_sd = add_leo_sd(entries, boot, args.leo_sd_assets, pinned.get('system'), args.legacy_leo_sd)
     if 'sbin/recovery-stock' in entries:raise ValueError('Unexpected recovery base')
     fields,original=entries['sbin/recovery']
     recovery_image.add(entries,'sbin/recovery-stock',original,stat.S_IFREG|0o755)
@@ -256,6 +280,9 @@ def main():
         report['usb_mtp']=mtp
     if leo_sd:
         report['leo_sd']=leo_sd
+    if public_key:
+        report['signed_package_format'] = 1
+        report['package_public_key_pem_sha256'] = hashlib.sha256(public_key.encode('ascii')).hexdigest()
     entry_spec=importlib.util.spec_from_file_location('entry',ROOT/'install-root-recovery.py')
     entry=importlib.util.module_from_spec(entry_spec);entry_spec.loader.exec_module(entry)
     if args.candidate_only:

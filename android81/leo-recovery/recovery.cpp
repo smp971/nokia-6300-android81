@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // KeyShell Recovery uses the framebuffer and raw keypad without Android.
-// The two system bundles use compiled SHA-256 pins. Other ZIPs require local selection.
+// System bundles use signed manifests or verified legacy pins.
 #include "policy.h"
 #include "catalog_generated.h"
+#include "signed_package.h"
 #include <minui/minui.h>
 #include <ziparchive/zip_archive.h>
 #include <openssl/sha.h>
@@ -30,6 +31,8 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+
+void gr_text_compact(const GRFont*,int,int,const char*,bool);
 
 namespace {
 using leo::Image;using leo::Bundle;
@@ -78,35 +81,57 @@ bool directory(const std::string& path) {
     struct stat info;
     return (!lstat(path.c_str(),&info)&&S_ISDIR(info.st_mode)) || fail("Unsafe directory");
 }
-void text(int x,int y,const std::string& value,bool bold=false) {
-    unsigned limit=std::max(1,(width-x-4)/fw);
-    gr_text(font,x,y,value.substr(0,limit).c_str(),bold);
+int smallWidth(){return std::max(1,fw-2);}
+int smallHeight(){return std::max(1,fh-4);}
+int contentTop(){return smallHeight()+fh+10;}
+int footerTop(){return height-smallHeight()-8;}
+
+std::string fitText(const std::string& value,size_t limit,bool keepEnd=false) {
+    if(value.size()<=limit)return value;
+    if(limit<=3)return value.substr(0,limit);
+    const size_t tail=keepEnd?(limit-3)/2:0;
+    return value.substr(0,limit-3-tail)+"..."+value.substr(value.size()-tail);
 }
-void frame(const std::string& title,const std::string& footer="Select       Back") {
+void text(int x,int y,const std::string& value,bool bold=false,bool compact=false,bool keepEnd=false) {
+    const auto limit=static_cast<size_t>(std::max(1,(width-x-6)/(compact?smallWidth():fw)));
+    const auto clipped=fitText(value,limit,keepEnd);
+    if(compact)gr_text_compact(font,x,y,clipped.c_str(),bold);
+    else gr_text(font,x,y,clipped.c_str(),bold);
+}
+void frame(const std::string& title,const std::string& left="OK Select",const std::string& right="Right Back") {
     gr_color(11,17,27,255);gr_clear();
-    gr_color(20,43,51,255);gr_fill(0,0,width,56);
-    gr_color(65,223,207,255);text(8,4,"KEYSHELL RECOVERY",true);
+    const int banner=smallHeight()+5;
+    gr_color(18,34,44,255);gr_fill(0,0,width,banner);
+    gr_color(65,223,207,255);text(8,2,"KEYSHELL RECOVERY",true,true);
     const bool sd=cardPresent();
-    const int x=width-23;
+    const int x=width-20;
     gr_color(sd?65:105,sd?223:123,sd?207:133,255);
-    gr_fill(x+4,7,x+15,10);gr_fill(x,10,x+15,23);
-    gr_color(20,43,51,255);
+    gr_fill(x+4,4,x+14,7);gr_fill(x,7,x+14,19);
+    gr_color(18,34,44,255);
     if(sd) {
-        for(int pin=5;pin<=11;pin+=3)gr_fill(x+pin,11,x+pin+1,15);
+        for(int pin=5;pin<=11;pin+=3)gr_fill(x+pin,8,x+pin+1,12);
     } else {
-        gr_fill(x+2,12,x+13,21);gr_fill(x+4,9,x+13,12);
+        gr_fill(x+2,9,x+12,17);gr_fill(x+4,6,x+12,9);
     }
-    gr_color(195,207,216,255);text(8,29,title);
-    gr_color(28,44,57,255);gr_fill(0,height-fh-6,width,height);
-    gr_color(163,210,216,255);text(5,height-fh-4,footer);
+    gr_color(224,233,240,255);
+    text(8,banner+2,title,true,title.size()*static_cast<unsigned>(fw)>static_cast<unsigned>(width-14));
+    gr_color(25,41,53,255);gr_fill(0,footerTop(),width,height);
+    gr_color(164,210,217,255);text(6,footerTop()+4,left,true,true);
+    if(!right.empty())text(std::max(6,width-6-static_cast<int>(right.size())*smallWidth()),
+                           footerTop()+4,right,true,true);
 }
 void progress(const std::string& title,const std::string& detail,uint64_t done=0,uint64_t total=0) {
     if(!graphics)return;
-    frame(title,"Please wait...");
-    gr_color(230,237,244,255);text(8,83,detail);
-    gr_color(36,55,68,255);gr_fill(10,131,width-10,143);
-    if(total){gr_color(65,223,207,255);gr_fill(10,131,10+(width-20)*std::min(done,total)/total,143);
-        gr_color(180,197,208,255);text(8,162,std::to_string(done*100/total)+"%");}
+    frame(title,"Working...","");
+    const int top=contentTop()+12;
+    gr_color(20,36,46,255);gr_fill(6,top,width-6,top+92);
+    gr_color(230,237,244,255);text(12,top+8,detail);
+    if(total){
+        const auto completed=std::min(done,total);
+        gr_color(36,55,68,255);gr_fill(12,top+43,width-12,top+53);
+        gr_color(65,223,207,255);gr_fill(12,top+43,12+(width-24)*completed/total,top+53);
+        gr_color(180,197,208,255);text(12,top+63,std::to_string(completed*100/total)+"%",true,true);
+    }
     gr_flip();
 }
 void openInputs() {
@@ -130,49 +155,89 @@ leo::Key waitKey(bool watchCard=false) {
                 if(event.type==EV_KEY&&event.value==0){auto key=leo::key(event.code);if(key!=leo::Key::None)return key;}}
     }
 }
-void wrappedText(int x,int y,int bottom,const std::string& body) {
-    const auto columns=static_cast<unsigned>(std::max(1,(width-x-8)/fw));
+void wrappedText(int x,int y,int bottom,const std::string& body,bool compact=false) {
+    const int lineHeight=compact?smallHeight():fh;
+    const size_t columns=std::max(1,(width-x-6)/(compact?smallWidth():fw));
     size_t at=0;
-    while(at<body.size()&&y+fh<=bottom) {
-        size_t count=std::min<size_t>(columns,body.size()-at);
-        if(at+count<body.size()) {
-            auto space=body.rfind(' ',at+count);
+    while(at<body.size()&&y+lineHeight<=bottom) {
+        const auto lineEnd=std::min(body.size(),body.find('\n',at));
+        size_t count=std::min(columns,lineEnd-at);
+        if(at+count<lineEnd) {
+            const auto space=body.rfind(' ',at+count);
             if(space!=std::string::npos&&space>at)count=space-at;
         }
-        text(x,y,body.substr(at,count));
-        y+=fh+3;at+=count;
+        if(y+2*lineHeight+3>bottom&&at+count<body.size()) {
+            text(x,y,fitText(body.substr(at),columns,true),false,compact);
+            return;
+        }
+        text(x,y,body.substr(at,count),false,compact);
+        y+=lineHeight+3;at+=count;
         while(at<body.size()&&body[at]==' ')++at;
+        if(at<body.size()&&body[at]=='\n')++at;
     }
 }
+struct MenuStyle {
+    std::string info;
+    int warning=-1;
+    int detailLines=2;
+    bool fileNames=false;
+    bool warningInfo=false;
+};
 void drawMenu(const std::string& title,const std::vector<std::string>& items,
-              const std::vector<std::string>& hints,int selected) {
-    frame(title,"OK Select   Back");
-    const int footer=height-fh-6;
-    const int panel=footer-2*(fh+3)-6;
-    const bool showHint=hints.size()==items.size()&&panel>=65+2*(fh+6);
-    const int step=fh+6;
-    const int rows=std::max(1,((showHint?panel:footer)-65)/step);
-    int first=(selected/rows)*rows;
+              const std::vector<std::string>& hints,int selected,const MenuStyle& style) {
+    frame(title);
+    const int footer=footerTop();
+    const int step=fh+5;
+    int top=contentTop()+2;
+    if(!style.info.empty()) {
+        const int lines=style.info.find('\n')==std::string::npos?1:2;
+        const int bottom=top+lines*(smallHeight()+3)+7;
+        if(style.warningInfo)gr_color(64,43,29,255);
+        else gr_color(20,36,46,255);
+        gr_fill(6,top,width-6,bottom);
+        if(style.warningInfo)gr_color(255,185,120,255);
+        else gr_color(169,211,219,255);
+        wrappedText(10,top+4,bottom-3,style.info,true);
+        top=bottom+6;
+    }
+    const int panel=footer-style.detailLines*(smallHeight()+3)-8;
+    const bool showHint=hints.size()==items.size()&&panel>=top+step;
+    const int rows=std::max(1,((showHint?panel-3:footer)-top)/step);
+    const int first=std::max(0,selected-rows+1);
     for(int i=first;i<(int)items.size()&&i<first+rows;++i) {
-        int y=65+(i-first)*step;
-        if(i==selected){gr_color(30,89,96,255);gr_fill(4,y-1,width-4,y+fh+4);}
-        gr_color(i==selected?102:211,i==selected?245:222,i==selected?221:232,255);
-        text(9,y,items[i],i==selected);
+        const int y=top+(i-first)*step;
+        const bool active=i==selected,warn=i==style.warning;
+        if(active){
+            gr_color(warn?89:23,warn?54:69,warn?30:73,255);gr_fill(5,y,width-5,y+step-2);
+            gr_color(warn?255:65,warn?174:223,warn?107:207,255);gr_fill(5,y,8,y+step-2);
+        }
+        gr_color(warn?255:active?127:219,warn?185:active?245:230,warn?120:active?225:239,255);
+        const bool compact=style.fileNames||items[i].size()*static_cast<unsigned>(fw)>static_cast<unsigned>(width-18);
+        text(12,y+(compact?3:1),items[i],active,compact,style.fileNames);
+    }
+    if(static_cast<int>(items.size())>rows) {
+        gr_color(36,55,68,255);gr_fill(width-3,top,width-1,top+rows*step);
+        const int marker=top+selected*(rows*step-6)/(items.size()-1);
+        gr_color(98,155,164,255);gr_fill(width-3,marker,width-1,marker+6);
     }
     if(showHint) {
-        gr_color(20,36,46,255);gr_fill(0,panel,width,footer);
-        gr_color(195,207,216,255);wrappedText(8,panel+4,footer-2,hints[selected]);
+        const int inset=style.fileNames?2:6;
+        gr_color(20,36,46,255);gr_fill(inset,panel,width-inset,footer-3);
+        if(selected==style.warning)gr_color(255,185,120,255);
+        else gr_color(200,218,228,255);
+        wrappedText(style.fileNames?4:10,panel+4,footer-5,hints[selected],true);
     }
     gr_flip();
 }
 
 int menu(const std::string& title,const std::vector<std::string>& items,
-         const std::vector<std::string>& hints={},int initial=0,bool refreshOnCardChange=false) {
+         const std::vector<std::string>& hints={},int initial=0,bool refreshOnCardChange=false,
+         const MenuStyle& style={}) {
     if(items.empty())return -1;
     int selected=std::max(0,std::min(initial,static_cast<int>(items.size())-1));
     drainKeys();
     for(;;) {
-        drawMenu(title,items,hints,selected);
+        drawMenu(title,items,hints,selected,style);
         auto key=waitKey(true);
         if(key==leo::Key::None&&refreshOnCardChange)return -2;
         if(key==leo::Key::Up)selected=(selected+(int)items.size()-1)%items.size();
@@ -185,8 +250,8 @@ void message(const std::string& title,const std::string& body) {
     if(!graphics){log(title+": "+body);return;}
     drainKeys();
     for(;;) {
-        frame(title,"BACK / OK to return");gr_color(224,233,240,255);
-        wrappedText(8,70,height-fh-8,body);
+        frame(title,"OK Close");gr_color(224,233,240,255);
+        wrappedText(8,contentTop()+8,footerTop()-3,body);
         gr_flip();
         const auto key=waitKey(true);
         if(key==leo::Key::Back||key==leo::Key::Accept)return;
@@ -196,19 +261,21 @@ bool hashFd(int fd,uint64_t bytes,std::string* result,const std::string& title) 
     if(lseek64(fd,0,SEEK_SET)!=0)return fail("Cannot seek image");
     SHA256_CTX context;SHA256_Init(&context);std::vector<unsigned char> buffer(262144);
     uint64_t done=0;unsigned tick=0;
+    progress("Verifying",title,0,bytes);
     while(done<bytes){ssize_t n=read(fd,buffer.data(),std::min<uint64_t>(buffer.size(),bytes-done));
         if(n<0&&errno==EINTR)continue;if(n<=0)return fail("Incomplete image read");
         SHA256_Update(&context,buffer.data(),n);done+=n;
-        if((++tick%64)==0)progress("Verifying",title,done,bytes);
+        if((++tick%64)==0||done==bytes)progress("Verifying",title,done,bytes);
     }
     unsigned char raw[SHA256_DIGEST_LENGTH];SHA256_Final(raw,&context);char out[65];
     for(unsigned i=0;i<sizeof(raw);++i)snprintf(out+2*i,3,"%02x",raw[i]);
     *result=out;return true;
 }
-bool checkFile(const std::string& path,uint64_t bytes,const std::string& wanted) {
+bool checkFile(const std::string& path,uint64_t bytes,const std::string& wanted,
+               const std::string& label="Backup image") {
     Fd fd(open(path.c_str(),O_RDONLY|O_NOFOLLOW|O_CLOEXEC));struct stat st;
     if(fd.fd<0||fstat(fd.fd,&st)||!S_ISREG(st.st_mode)||(uint64_t)st.st_size!=bytes)return fail("Missing/wrong file: "+path.substr(path.find_last_of('/')+1));
-    std::string actual;return hashFd(fd.fd,bytes,&actual,"Backup/image")&&(actual==wanted||fail("Image SHA-256 mismatch"));
+    std::string actual;return hashFd(fd.fd,bytes,&actual,label)&&(actual==wanted||fail("Image SHA-256 mismatch"));
 }
 bool geometry(const Image& image) {
     std::string base="/sys/class/block/mmcblk0p"+std::to_string(image.partition)+"/";
@@ -351,9 +418,23 @@ void mountPartitions() {
         if(!changed)message("Mount unavailable",error);
     }
 }
-bool freeSpace(uint64_t bytes) {
-    struct statvfs st;if(statvfs(CARD,&st))return fail("Cannot read free SD space");
-    return (uint64_t)st.f_bavail*st.f_frsize>=bytes||fail("Not enough free SD space");
+bool availableSdSpace(uint64_t* bytes) {
+    struct statvfs st;
+    if(statvfs(CARD,&st))return false;
+    *bytes=static_cast<uint64_t>(st.f_bavail)*st.f_frsize;
+    return true;
+}
+std::string sdSpaceLine() {
+    uint64_t bytes;
+    if(!sdMounted()||!availableSdSpace(&bytes))return "SD space unavailable";
+    constexpr uint64_t GiB=1024ULL*1024*1024;
+    const auto tenths=bytes/GiB*10+(bytes%GiB)*10/GiB;
+    return "SD free: "+std::to_string(tenths/10)+"."+std::to_string(tenths%10)+" GiB";
+}
+bool freeSpace(uint64_t needed) {
+    uint64_t available;
+    if(!availableSdSpace(&available))return fail("Cannot read free SD space");
+    return available>=needed||fail("Not enough free SD space");
 }
 bool powerReady() {
     auto capacity=readText("/sys/class/power_supply/battery/capacity");
@@ -364,22 +445,93 @@ bool stockBackups() {
     for(const auto& item:kOriginals)if(!checkFile(std::string(ROOT)+"/stock-backups/"+item.filename,item.bytes,item.sha))return false;
     return true;
 }
+bool writeFully(int fd,const void* buffer,size_t size) {
+    const auto* data=static_cast<const unsigned char*>(buffer);
+    while(size) {
+        const auto written=write(fd,data,size);
+        if(written<0&&errno==EINTR)continue;
+        if(written<=0)return false;
+        data+=written;size-=written;
+    }
+    return true;
+}
 bool copyFd(int source,int dest,uint64_t bytes,const std::string& title) {
     if(lseek64(source,0,SEEK_SET)!=0)return fail("Cannot seek source");
     std::vector<unsigned char> buffer(262144);uint64_t done=0;unsigned tick=0;
     while(done<bytes){ssize_t n=read(source,buffer.data(),std::min<uint64_t>(buffer.size(),bytes-done));
         if(n<0&&errno==EINTR)continue;if(n<=0)return fail("Source read failed");
-        ssize_t at=0;while(at<n){ssize_t written=write(dest,buffer.data()+at,n-at);
-            if(written<0&&errno==EINTR)continue;if(written<=0)return fail("Target write failed");at+=written;}
+        if(!writeFully(dest,buffer.data(),n))return fail("Target write failed");
         done+=n;if((++tick%16)==0)progress("Copying",title,done,bytes);
     }
     return !fsync(dest)||fail("Target sync failed");
 }
 struct Archive {
     ZipArchiveHandle handle=nullptr;int fd=-1;
-    ~Archive(){if(handle)CloseArchive(handle);if(fd>=0)close(fd);}
+    ~Archive(){reset();}
+    void reset(){
+        if(handle)CloseArchive(handle);
+        if(fd>=0)close(fd);
+        handle=nullptr;fd=-1;
+    }
 };
+struct SignedArchive {
+    Archive zip;
+    leo::SignedPackage manifest;
+    std::string rawManifest, signature;
+    std::array<Image, 3> images;
+    Bundle bundle;
+};
+
+bool openCardZip(const std::string& path, Archive* zip, uint64_t* bytes = nullptr) {
+    if(path.compare(0,strlen(CARD)+1,std::string(CARD)+"/")||!sdMounted())
+        return fail("ZIP must be on the mounted microSD.");
+    Fd fd(open(path.c_str(),O_RDONLY|O_NOFOLLOW|O_CLOEXEC));
+    struct stat info;
+    if(fd.fd<0||fstat(fd.fd,&info)||!S_ISREG(info.st_mode)||info.st_dev!=makedev(179,65)||
+       info.st_size<=0||OpenArchiveFd(fd.fd,path.c_str(),&zip->handle,false)!=0)
+        return fail("The selected ZIP could not be opened.");
+    if(bytes)*bytes=info.st_size;
+    zip->fd=fd.fd;
+    fd.fd=-1;
+    return true;
+}
+
+bool readZipField(Archive& zip, const char* name, size_t limit, std::string* data) {
+    ZipEntry entry{};
+    if(FindEntry(zip.handle,ZipString(name),&entry)!=0||!entry.uncompressed_length||
+       entry.uncompressed_length>limit||entry.method!=0||entry.compressed_length!=entry.uncompressed_length)
+        return false;
+    data->resize(entry.uncompressed_length);
+    return ExtractToMemory(zip.handle,&entry,reinterpret_cast<uint8_t*>(&(*data)[0]),data->size())==0;
+}
+
+bool openSignedPackage(const std::string& path, SignedArchive* package) {
+    uint64_t bytes;
+    progress("Checking ZIP","Signature and target");
+    if(!openCardZip(path,&package->zip,&bytes))return false;
+    if(!readZipField(package->zip,leo::packageManifest,leo::maxManifestBytes,&package->rawManifest)||
+       !readZipField(package->zip,leo::packageSignature,leo::signatureBytes,&package->signature)||
+       !leo::authorizedManifest(package->rawManifest,package->signature,kPackagePublicKey,&package->manifest))
+        return fail("Missing, invalid or untrusted KeyShell package signature.");
+    const bool android=package->manifest.android;
+    const Image system={"system",30,179,30,838860800ULL,""};
+    const Image userdata={"userdata",39,259,7,2566897152ULL,""};
+    const Image boot={"boot",29,179,29,33554432ULL,""};
+    package->images={{system,android?userdata:boot,boot}};
+    package->bundle={android?"KeyShell Android 8.1":"KaiOS Original","","",bytes,android,
+                     package->images.data(),android?3u:2u};
+    for(unsigned i=0;i<package->bundle.count;++i) {
+        const auto& signedImage=package->manifest.images[i];
+        if(signedImage.offset>=bytes||signedImage.compressed>bytes-signedImage.offset||
+           (signedImage.method==0&&signedImage.compressed!=package->images[i].bytes))
+            return fail("Signed ZIP image is outside the archive limits.");
+        package->images[i].sha=signedImage.sha.c_str();
+    }
+    return true;
+}
+
 bool openPackage(const Bundle& bundle,Archive* zip) {
+    if(!bundle.count)return fail("Select a signed KeyShell ZIP from microSD.");
     auto path=std::string(ROOT)+"/packages/"+bundle.filename;
     Fd fd(open(path.c_str(),O_RDONLY|O_NOFOLLOW|O_CLOEXEC));struct stat st;
     if(fd.fd<0||fstat(fd.fd,&st)||!S_ISREG(st.st_mode)||(uint64_t)st.st_size!=bundle.archiveBytes)return fail("Package missing/wrong size");
@@ -389,8 +541,52 @@ bool openPackage(const Bundle& bundle,Archive* zip) {
     zip->fd=fd.fd;fd.fd=-1;
     return true;
 }
-bool extractImage(const Bundle& bundle,Archive& zip,const Image& image,const std::string& path) {
+const char* imageLabel(const char* name) {
+    if(!strcmp(name,"system"))return "System image";
+    if(!strcmp(name,"userdata")||!strcmp(name,"data"))return "Data image";
+    if(!strcmp(name,"cache"))return "Cache image";
+    if(!strcmp(name,"boot"))return "Boot image";
+    return name;
+}
+struct ImageOutput {
+    int fd;
+    uint64_t size;
+    const char* label;
+    uint64_t written=0;
+    uint64_t nextUpdate=8ULL*1024*1024;
+};
+bool writeImageChunk(const uint8_t* data,size_t size,void* context) {
+    auto& output=*static_cast<ImageOutput*>(context);
+    if(size>output.size-output.written||!writeFully(output.fd,data,size))return false;
+    output.written+=size;
+    if(output.written>=output.nextUpdate||output.written==output.size) {
+        progress("Extracting ZIP",output.label,output.written,output.size);
+        output.nextUpdate=output.written+8ULL*1024*1024;
+    }
+    return true;
+}
+bool extractZipImage(Archive& zip, ZipEntry& entry, const Image& image, const std::string& path) {
+    Fd output(open(path.c_str(),O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600));
+    if(output.fd<0)return fail("Staging file already exists");
+    ImageOutput stream{output.fd,image.bytes,imageLabel(image.name)};
+    progress("Extracting ZIP",stream.label,0,stream.size);
+    if(ProcessZipEntryContents(zip.handle,&entry,writeImageChunk,&stream)||stream.written!=stream.size||fsync(output.fd))
+        return fail("ZIP extraction failed");
+    return checkFile(path,image.bytes,image.sha,stream.label);
+}
+bool extractImage(const Bundle& bundle,Archive& zip,unsigned index,const std::string& path,
+                  const SignedArchive* signedArchive=nullptr) {
+    const auto& image=bundle.images[index];
     ZipEntry entry{};bool pinned=false;
+    if(signedArchive) {
+        const auto& signedImage=signedArchive->manifest.images[index];
+        entry.offset=signedImage.offset;
+        entry.compressed_length=signedImage.compressed;
+        entry.uncompressed_length=image.bytes;
+        entry.crc32=signedImage.crc;
+        entry.method=signedImage.method;
+        return extractZipImage(zip,entry,image,path);
+    }
     // Use metadata from the exact verified archive, including ZIP64 LFHs.
     for(const auto& pin:kZipImages)if(!strcmp(pin.archiveSha,bundle.sha)&&!strcmp(pin.name,image.name)){
         if(pin.uncompressed!=image.bytes||pin.offset>bundle.archiveBytes||pin.compressed>bundle.archiveBytes-pin.offset)return fail("Pinned ZIP bounds mismatch");
@@ -398,25 +594,29 @@ bool extractImage(const Bundle& bundle,Archive& zip,const Image& image,const std
         entry.crc32=pin.crc;entry.method=pin.method;entry.has_data_descriptor=0;pinned=true;break;
     }
     if(!pinned)return fail("ZIP image metadata not pinned");
-    Fd output(open(path.c_str(),O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600));
-    if(output.fd<0)return fail("Staging file already exists");
-    progress("Extracting",image.name);
-    if(ExtractEntryToFile(zip.handle,&entry,output.fd)||fsync(output.fd))return fail("ZIP extraction failed");
-    return checkFile(path,image.bytes,image.sha);
+    return extractZipImage(zip,entry,image,path);
 }
-bool extract(const Bundle& bundle,Archive& zip,const std::string& stage) {
+bool extract(const Bundle& bundle,Archive& zip,const std::string& stage,
+             const SignedArchive* signedArchive=nullptr) {
     if(!freeSpace(leo::stagingBytes(bundle)))return false;
     for(unsigned i=0;i<bundle.count;++i) {
         const auto& image=bundle.images[i];
-        if(!extractImage(bundle,zip,image,stage+"/"+image.name+".img"))return false;
+        if(!extractImage(bundle,zip,i,stage+"/"+image.name+".img",signedArchive))return false;
     }
     return true;
 }
-void installBundle(const Bundle& bundle) {
+void installBundle(const Bundle& bundle, SignedArchive* signedArchive=nullptr) {
     const std::string title=bundle.wipe?"Install Leo":"Restore KaiOS";
     const std::string consequence=bundle.wipe?"Erases internal data.":"Writes boot and system.";
+    const MenuStyle warning={bundle.wipe?"Writes Boot and System\nErases all userdata":
+                                         "Writes Boot and System\nFactory reset separate",1,2,false,true};
     int action=0;
-    for(;;) {
+    if(signedArchive) {
+        if(menu(bundle.wipe?"Erase internal data?":"Restore KaiOS?",
+                {"Cancel",bundle.wipe?"Erase & install":"Write Boot + System"},
+                {"Return to the ZIP.","Write to internal eMMC."},0,false,warning)!=1)return;
+    }
+    while(!signedArchive) {
         action=menu(title,{"Back","Check archive",bundle.wipe?"Review install":"Review restore","Package location"},
             {"Return to previous menu.","Check the ZIP on SD.",consequence,"Where to copy the ZIP."},action);
         if(action<1)return;
@@ -427,18 +627,19 @@ void installBundle(const Bundle& bundle) {
         }
         if(action==2&&menu(bundle.wipe?"Erase phone data?":"Restore boot/system",
             {"Cancel",bundle.wipe?"Erase & install":"Write KaiOS"},
-            {consequence,bundle.wipe?consequence:"Then reset data."})==1)break;
+            {"Return to the ZIP.","Write to internal eMMC."},0,false,warning)==1)break;
         if(action==3)message("Package location",
             std::string("Place ")+bundle.filename+" in /sdcard/LeoRecovery/packages.");
     }
     if(!mountCard()||!targetGuards(bundle)||!powerReady()||!stockBackups()){
         message("Installation refused",error);return;
     }
-    Archive zip;
-    if(!openPackage(bundle,&zip)){message("Installation refused",error);return;}
+    Archive legacyZip;
+    if(!signedArchive&&!openPackage(bundle,&legacyZip)){message("Installation refused",error);return;}
+    auto& zip=signedArchive?signedArchive->zip:legacyZip;
     std::string stage=std::string(ROOT)+"/stage-"+std::to_string(time(nullptr))+"-"+std::to_string(getpid());
     if(mkdir(stage.c_str(),0700)){message("Cannot stage","Existing staging retained. Reboot and inspect SD.");return;}
-    if(!extract(bundle,zip,stage)||!targetGuards(bundle)){message("Nothing flashed",error);return;}
+    if(!extract(bundle,zip,stage,signedArchive)||!targetGuards(bundle)){message("Nothing flashed",error);return;}
     // All images are extracted and checked BEFORE the first partition write.
     for(unsigned i=0;i<bundle.count;++i) {
         const auto& image=bundle.images[i];
@@ -454,31 +655,62 @@ void installBundle(const Bundle& bundle) {
     sync();log("Install completed. No automatic reboot.");
     message("Installation complete",bundle.wipe?"All images verified. Select Reboot when ready.":"Stock boot/system verified. Factory reset is still required in Stock tools.");
 }
-void prepareSdFromMenu(bool leoBoot);
+void prepareSdFromMenu(bool leoBoot, SignedArchive* signedArchive=nullptr);
+void chooseSignedZip(int expectedPlatform=-1, bool sdOnly=false);
+
+enum class InstallTarget { Back, Sd, Internal };
+InstallTarget chooseDestination(const std::string& title,bool wipe,bool hasSd,bool signedZip,int selection=0) {
+    std::vector<std::string> rows={"Back"};
+    std::vector<std::string> hints={"Return to ZIP selection."};
+    if(hasSd) {
+        rows.push_back("Prepare microSD");
+        hints.push_back("Creates System, Data and Cache on microSD.");
+    }
+    const int internal=rows.size();
+    rows.push_back("Install to eMMC");
+    hints.push_back(wipe?"Erases internal Data. Writes System and Boot.":
+                         "Replaces internal Boot and System. Factory reset is separate.");
+    const auto info=signedZip?"Signature verified\n"+sdSpaceLine():sdSpaceLine();
+    const auto choice=menu(title,rows,hints,selection,true,{info,internal,3});
+    if(choice==internal)return InstallTarget::Internal;
+    if(choice==1&&hasSd)return InstallTarget::Sd;
+    return InstallTarget::Back;
+}
 
 void chooseInstallTarget(bool leoBoot) {
     const auto& bundle=leoBoot?kFresh:kStock;
-    const auto title=leoBoot?"Android + KeyShell":"KaiOS";
+    if(!mountCard()){message("ZIP unavailable",error);return;}
+    const auto title=leoBoot?"KeyShell Android 8.1":"KaiOS Original";
     int choice=0;
     for(;;) {
-        choice=menu(title,{"Back","Install to eMMC","Prepare on microSD"},
-            {"Return to system selection.",
-             bundle.wipe?"Clean install. Erases eMMC data.":"Restore KaiOS. Then reset data.",
-             "Keeps eMMC data. Sets up microSD."},choice);
-        if(choice<1)return;
-        if(choice==1)installBundle(bundle);
-        if(choice==2)prepareSdFromMenu(leoBoot);
+        switch(chooseDestination(title,bundle.wipe,true,false,choice)) {
+            case InstallTarget::Back:return;
+            case InstallTarget::Sd:choice=1;prepareSdFromMenu(leoBoot);break;
+            case InstallTarget::Internal:choice=2;installBundle(bundle);break;
+        }
     }
 }
 
 void installFromSD() {
+    if(*kPackagePublicKey) {
+        if(!kFresh.count&&!kStock.count){chooseSignedZip();return;}
+        switch(menu("Install from SD",{"Back","Select signed ROM ZIP","Legacy packages"},
+                    {"Return to Install.","Choose a KeyShell or KaiOS ZIP.","Use an older approved ZIP."})) {
+            case 1:chooseSignedZip();return;
+            case 2:break;
+            default:return;
+        }
+    }
     int choice=0;
     for(;;) {
         choice=menu("Install from SD",{"Back","Android + KeyShell","KaiOS","postmarketOS"},
             {"Return to Install.","Choose eMMC or microSD.","Choose eMMC or microSD.",
              "Installer unavailable."},choice);
         if(choice<1)return;
-        if(choice==1||choice==2)chooseInstallTarget(choice==1);
+        if(choice==1||choice==2) {
+            if((choice==1?kFresh:kStock).count)chooseInstallTarget(choice==1);
+            else message("Package unavailable","Select a signed ROM ZIP under Install from SD.");
+        }
         if(choice==3)message("Install unavailable",
             "postmarketOS needs a validated bootloader and SD image for this Nokia. "
             "See Boot and power > Boot from SD for the boot check.");
@@ -564,7 +796,7 @@ void viewRecoveryLog() {
     size_t page=last;
     drainKeys();
     for(;;) {
-        frame("Log "+std::to_string(page+1)+"/"+std::to_string(last+1),"UP/DOWN      Back");
+        frame("Log "+std::to_string(page+1)+"/"+std::to_string(last+1),"Up/Down");
         gr_color(224,233,240,255);
         for(size_t row=0;row<static_cast<size_t>(rows)&&page*rows+row<lines.size();++row)
             text(8,65+row*(fh+3),lines[page*rows+row]);
@@ -622,22 +854,49 @@ void requestSdBoot(bool leoBoot) {
     bool removed=mountCard()&&!unlink(path.c_str());sync();
     message("Reboot failed",removed?"Boot request removed. Use root ADB.":"SD request may remain. Normal reboot still starts Leo.");
 }
+void bootPreparedSd(bool leoBoot) {
+    if(!mountCard()||!probeSd(leoBoot)){message("SD profile unavailable",error);return;}
+    requestSdBoot(leoBoot);
+}
+bool waitForSdImage(pid_t child,int fd,const char* label,uint64_t bytes) {
+    if(!graphics||child<0)return successfulChild(child);
+    uint64_t displayed=0;
+    for(;;) {
+        int status=0;
+        const auto result=waitpid(child,&status,WNOHANG);
+        if(result==child)return WIFEXITED(status)&&WEXITSTATUS(status)==0;
+        if(result<0){if(errno==EINTR)continue;return false;}
+        struct stat info;
+        if(!fstat(fd,&info)&&info.st_size>0&&static_cast<uint64_t>(info.st_size)!=displayed) {
+            displayed=info.st_size;
+            progress("Preparing microSD",label,displayed,bytes);
+        }
+        poll(nullptr,0,350);
+    }
+}
 bool prepareSdDisk(const std::string& dir,const char* name,uint64_t bytes) {
     const auto templateDir=std::string("/leo-android-root/leo-templates/");
     const auto path=dir+"/"+name+".img";
     const auto hash=readText(templateDir+name+".sha256");
     Fd output(open(path.c_str(),O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600));
     if(output.fd<0||hash.size()!=64)return fail("Cannot create scratch image");
-    progress("Preparing microSD",name);
+    const auto label=imageLabel(name);
+    progress("Preparing microSD",label,0,bytes);
     const auto archive=templateDir+name+".gz";
     pid_t child=fork();
     if(child==0){if(dup2(output.fd,STDOUT_FILENO)<0)_exit(126);
         execl("/system/bin/busybox","busybox","gzip","-dc",archive.c_str(),(char*)nullptr);_exit(127);}
-    if(!successfulChild(child)||fsync(output.fd))return fail("Scratch image extraction failed");
-    return checkFile(path,bytes,hash);
+    if(!waitForSdImage(child,output.fd,label,bytes)||fsync(output.fd))return fail("Scratch image extraction failed");
+    progress("Preparing microSD",label,bytes,bytes);
+    return checkFile(path,bytes,hash,label);
 }
 
-bool prepareSd(bool leoBoot) {
+bool writeSdMetadata(const std::string& path, const std::string& body) {
+    Fd file(open(path.c_str(),O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600));
+    return file.fd>=0&&writeFully(file.fd,body.data(),body.size())&&!fsync(file.fd);
+}
+
+bool prepareSd(bool leoBoot, SignedArchive* signedArchive=nullptr) {
     if(getuid()!=0||!leo::correctPhone(readText("/proc/cmdline"))||!noAndroid())
         return fail("Use KeyShell Recovery on the supported Nokia");
     if(!mountCard()||!powerReady())return false;
@@ -650,22 +909,30 @@ bool prepareSd(bool leoBoot) {
     if(!lstat(target.c_str(),&info))return fail("An SD profile already exists. Verify or back it up first.");
     if(errno!=ENOENT)return fail("Cannot check the intended SD profile path");
     const uint64_t data=512ULL*1024*1024,cache=64ULL*1024*1024;
-    const auto& bundle=leoBoot?kFresh:kStock;
-    if(!leo::bootLast(bundle))return fail("Invalid compiled package layout");
+    if(signedArchive&&(!signedArchive->manifest.supportsSd||signedArchive->manifest.android!=leoBoot))
+        return fail("Package is incompatible with this microSD boot profile.");
+    const auto& bundle=signedArchive?signedArchive->bundle:(leoBoot?kFresh:kStock);
+    if(!leo::bootLast(bundle))return fail("Select a compatible signed ROM ZIP.");
     const auto& system=bundle.images[0];
     if(!freeSpace(system.bytes+data+cache+8*1024*1024))return false;
-    Archive zip;if(!openPackage(bundle,&zip))return false;
+    Archive legacyZip;
+    if(!signedArchive&&!openPackage(bundle,&legacyZip))return false;
+    auto& zip=signedArchive?signedArchive->zip:legacyZip;
     const auto pattern=target+".pending-XXXXXX";
     std::vector<char> folder(pattern.begin(),pattern.end());folder.push_back('\0');
     if(!mkdtemp(folder.data()))return fail("Cannot create SD staging folder");
     const std::string stage(folder.data());
-    bool complete=extractImage(bundle,zip,system,stage+"/system.img")&&
+    bool complete=extractImage(bundle,zip,0,stage+"/system.img",signedArchive)&&
                   prepareSdDisk(stage,"data",data)&&prepareSdDisk(stage,"cache",cache);
+    if(complete&&signedArchive) {
+        complete=writeSdMetadata(stage+"/"+leo::sdManifest,signedArchive->rawManifest)&&
+                 writeSdMetadata(stage+"/"+leo::sdSignature,signedArchive->signature);
+        if(!complete)fail("Cannot save the signed SD manifest.");
+    }
     if(complete){
-        Fd owner(open((stage+"/owner").c_str(),O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600));
-        const char* marker=leoBoot?"LEO_ANDROID_SD_STORAGE_V1_695d\n":"LEO_KAIOS_SD_STORAGE_V1_695d\n";
-        const auto size=strlen(marker);
-        complete=owner.fd>=0&&write(owner.fd,marker,size)==static_cast<ssize_t>(size)&&!fsync(owner.fd);
+        const char* marker=signedArchive?leo::signedSdOwner(leoBoot):
+            (leoBoot?"LEO_ANDROID_SD_STORAGE_V1_695d\n":"LEO_KAIOS_SD_STORAGE_V1_695d\n");
+        complete=writeSdMetadata(stage+"/owner",marker);
         if(!complete)fail("Cannot write the SD profile marker");
     }
     if(complete&&lstat(target.c_str(),&info)&&errno==ENOENT&&!rename(stage.c_str(),target.c_str())){
@@ -673,16 +940,22 @@ bool prepareSd(bool leoBoot) {
         return true;
     }
     if(complete)fail("Cannot publish verified SD images");
-    for(const char* name:{"owner","system.img","data.img","cache.img"})unlink((stage+"/"+name).c_str());
+    for(const char* name:{"owner","system.img","data.img","cache.img",leo::sdManifest,leo::sdSignature})
+        unlink((stage+"/"+name).c_str());
     rmdir(stage.c_str());
     return false;
 }
 
-void prepareSdFromMenu(bool leoBoot) {
+void prepareSdFromMenu(bool leoBoot, SignedArchive* signedArchive) {
     if(menu("Prepare microSD?",{"Cancel","Create SD images"},
-        {"Return without changes.","Uses about 1.4 GiB on the card."})!=1)return;
-    const bool ok=prepareSd(leoBoot);
-    message(ok?"SD profile ready":"Preparation failed",ok?"Use Boot and power to start it once.":error);
+        {"Return to Recovery.","Needs about 1.4 GiB. Creates System, Data and Cache on the card."},
+        0,true,{sdSpaceLine(),-1,3})!=1)return;
+    if(!prepareSd(leoBoot,signedArchive)){message("Preparation failed",error);return;}
+    // The ZIP descriptor belongs to microSD. Release it before the boot action unmounts the card.
+    if(signedArchive)signedArchive->zip.reset();
+    if(menu("microSD ready",{"Back to Recovery","Boot from microSD"},
+            {"Return to the menus.","Verify and start this SD profile once."},
+            0,true,{"SD images verified"})==1)bootPreparedSd(leoBoot);
 }
 
 void sdProfile(bool leoBoot) {
@@ -692,7 +965,16 @@ void sdProfile(bool leoBoot) {
         {"Return to SD boot.","Create an isolated copy from the approved ZIP.",
          "Check the three images.","Start the SD copy once."});
     if(choice<1)return;
-    if(choice==1){prepareSdFromMenu(leoBoot);return;}
+    if(choice==1){
+        if(*kPackagePublicKey) {
+            const auto& legacy=leoBoot?kFresh:kStock;
+            if(!legacy.count){chooseSignedZip(leoBoot,true);return;}
+            const auto source=menu("Prepare microSD",{"Back","Select signed ROM ZIP","Use legacy ZIP"});
+            if(source==1)chooseSignedZip(leoBoot,true);
+            if(source==2)prepareSdFromMenu(leoBoot);
+        } else prepareSdFromMenu(leoBoot);
+        return;
+    }
     if(!mountCard()||!probeSd(leoBoot)){message("SD profile unavailable",error);return;}
     if(choice==2){message("SD images verified","System, data and cache images found.");return;}
     requestSdBoot(leoBoot);
@@ -752,10 +1034,7 @@ void bootOptions() {
         if(choice<1)return;
         const auto& action=rows[choice];
         if(action=="Boot internal OS")powerAction(false);
-        else if(action=="Boot Leo from SD") {
-            if(!mountCard()||!probeSd(true))message("Leo SD unavailable",error);
-            else requestSdBoot(true);
-        }
+        else if(action=="Boot Leo from SD")bootPreparedSd(true);
         else if(action=="Boot from SD")sdBoot();
         else if(action=="Power off")powerAction(true);
         else if(action=="Reboot bootloader")rebootBootloader();
@@ -863,7 +1142,8 @@ void backupRestoreMenu() {
     }
 }
 
-std::string browseFiles(const char* path,dev_t device,const std::string& title,bool pickZip=false) {
+std::string browseFiles(const char* path,dev_t device,const std::string& title,bool pickZip=false,
+                        bool includeLegacyNames=false) {
     struct Location {std::string name;int selection;};
     std::vector<Location> locations={{"",0}};
     for(;;) {
@@ -883,9 +1163,10 @@ std::string browseFiles(const char* path,dev_t device,const std::string& title,b
         bool limited=false;
         if(!scanDirectory(folder.fd,device,&entries,&limited)){message("Folder unavailable",error);return {};}
         if(pickZip) {
-            entries.erase(std::remove_if(entries.begin(),entries.end(),[](const FileEntry& entry) {
+            entries.erase(std::remove_if(entries.begin(),entries.end(),[includeLegacyNames](const FileEntry& entry) {
                 if(entry.folder)return !leo::packagePathComponent(entry.name);
-                return !leo::installZipName(entry.name)||entry.name==kFresh.filename||entry.name==kStock.filename;
+                return !leo::installZipName(entry.name)||(!includeLegacyNames&&
+                       (entry.name==kFresh.filename||entry.name==kStock.filename));
             }),entries.end());
         }
         const bool atRoot=locations.size()==1;
@@ -897,7 +1178,8 @@ std::string browseFiles(const char* path,dev_t device,const std::string& title,b
             hints.push_back(name);
         }
         auto& current=locations.back();
-        const int choice=menu(atRoot?title:displayName(current.name),rows,hints,current.selection,pickZip);
+        const MenuStyle browserStyle=pickZip?MenuStyle{"",-1,3,true}:MenuStyle{};
+        const int choice=menu(atRoot?title:displayName(current.name),rows,hints,current.selection,pickZip,browserStyle);
         if(choice==-2)return {};
         if(choice<1) {
             if(atRoot)return {};
@@ -914,6 +1196,28 @@ std::string browseFiles(const char* path,dev_t device,const std::string& title,b
             if(selected.size()<=512)return selected;
             message("Path too long","Move the ZIP closer to the card root.");
         } else message("File details",std::to_string(entry.bytes)+" bytes. "+displayName(entry.name));
+    }
+}
+
+void chooseSignedZip(int expectedPlatform, bool sdOnly) {
+    if(!mountCard()){message("ZIP unavailable",error);return;}
+    const auto path=browseFiles(CARD,makedev(179,65),"Select ROM ZIP",true,true);
+    if(path.empty())return;
+    SignedArchive package;
+    if(!openSignedPackage(path,&package)){message("ROM ZIP refused",error);return;}
+    const bool android=package.manifest.android;
+    if(expectedPlatform>=0&&android!=(expectedPlatform!=0)) {
+        message("ROM ZIP refused","Select a ZIP for this operating system.");return;
+    }
+    if(sdOnly) {
+        if(package.manifest.supportsSd)prepareSdFromMenu(android,&package);
+        else message("ROM ZIP refused","This package is for eMMC only.");
+        return;
+    }
+    switch(chooseDestination(package.bundle.title,android,package.manifest.supportsSd,true)) {
+        case InstallTarget::Back:return;
+        case InstallTarget::Sd:prepareSdFromMenu(android,&package);return;
+        case InstallTarget::Internal:installBundle(package.bundle,&package);return;
     }
 }
 
@@ -1042,15 +1346,11 @@ bool stockContextReady() {
 }
 
 bool openUpdateZip(const std::string& path,Archive* zip,ZipEntry* updater) {
-    if(path.compare(0,strlen(CARD)+1,std::string(CARD)+"/")||!sdMounted())
-        return fail("ZIP must be on the mounted microSD.");
-    Fd fd(open(path.c_str(),O_RDONLY|O_NOFOLLOW|O_CLOEXEC));
-    struct stat info;
-    if(fd.fd<0||fstat(fd.fd,&info)||!S_ISREG(info.st_mode)||info.st_dev!=makedev(179,65)
-       ||OpenArchiveFd(fd.fd,path.c_str(),&zip->handle,false)!=0)
-        return fail("The selected ZIP could not be opened.");
-    zip->fd=fd.fd;
-    fd.fd=-1;
+    if(!openCardZip(path,zip))return false;
+    ZipEntry manifest{};
+    if(FindEntry(zip->handle,ZipString(leo::packageManifest),&manifest)==0||
+       FindEntry(zip->handle,ZipString(leo::packageSignature),&manifest)==0)
+        return fail("Use Install from SD for signed KeyShell ROM ZIPs.");
     const ZipString name("META-INF/com/google/android/update-binary");
     if(FindEntry(zip->handle,name,updater)!=0||updater->uncompressed_length==0||
        updater->uncompressed_length>16*1024*1024)

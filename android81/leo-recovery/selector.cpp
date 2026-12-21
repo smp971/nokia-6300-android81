@@ -2,6 +2,8 @@
 // PID 1 only: consume a one-shot SD request, then exec the original init.
 // No internal filesystem is mounted or formatted by this program.
 #include "policy.h"
+#include "catalog_generated.h"
+#include "signed_package.h"
 #include <openssl/sha.h>
 #include <linux/loop.h>
 #include <linux/fs.h>
@@ -36,13 +38,34 @@ void log(const std::string& s){int f=open("/leo-selector.log",O_WRONLY|O_CREAT|O
 std::string readText(const std::string& path){int f=open(path.c_str(),O_RDONLY|O_NOFOLLOW|O_CLOEXEC);if(f<0)return "";char b[8192];ssize_t n=read(f,b,sizeof(b));close(f);return n>0&&n<(ssize_t)sizeof(b)?std::string(b,n):"";}
 bool node(const std::string& p,unsigned ma,unsigned mi){dev_t d=makedev(ma,mi);if(mknod(p.c_str(),S_IFBLK|0600,d)&&errno!=EEXIST)return false;struct stat st;return !lstat(p.c_str(),&st)&&S_ISBLK(st.st_mode)&&st.st_rdev==d;}
 std::string sdPath(const Profile& profile){return std::string(card)+"/"+profile.folder;}
-bool approvedSystem(const Profile& profile,const std::string& sha){
+std::string sdMetadata(const std::string& path, size_t limit) {
+    int fd=open(path.c_str(),O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC);
+    if(fd<0)return {};
+    struct stat info;
+    std::string value;
+    if(!fstat(fd,&info)&&S_ISREG(info.st_mode)&&info.st_dev==makedev(179,65)&&
+       info.st_size>0&&static_cast<uint64_t>(info.st_size)<=limit) {
+        value.resize(info.st_size);
+        if(pread(fd,&value[0],value.size(),0)!=info.st_size)value.clear();
+    }
+    close(fd);
+    return value;
+}
+bool approvedSystem(const Profile& profile,const std::string& sha,bool signedProfile){
+    if(signedProfile) {
+        const auto dir=sdPath(profile)+"/";
+        leo::SignedPackage manifest;
+        return leo::authorizedManifest(sdMetadata(dir+leo::sdManifest,leo::maxManifestBytes),
+                                       sdMetadata(dir+leo::sdSignature,leo::signatureBytes),
+                                       kPackagePublicKey,&manifest)&&manifest.supportsSd&&
+               manifest.android==(&profile==&android)&&sha==manifest.images[0].sha;
+    }
     if(&profile==&kaios)return sha==kaiosSystemSha;
     const auto root=std::string(profile.root);
     return leo::matchesSdSystem(sha,readText(root+"/leo-system.sha256"),
                                   readText(root+"/leo-system-legacy.sha256"));
 }
-bool image(const Profile& profile,int i,bool hash) {
+bool image(const Profile& profile,int i,bool hash,bool signedProfile) {
     const char* names[]={"system","data","cache"};uint64_t sizes[]={838860800ULL,536870912ULL,67108864ULL};
     std::string p=sdPath(profile)+"/"+names[i]+".img";
     int f=open(p.c_str(),(i?O_RDWR:O_RDONLY)|O_NOFOLLOW|O_CLOEXEC);if(f<0)return false;
@@ -50,7 +73,7 @@ bool image(const Profile& profile,int i,bool hash) {
         (uint64_t)st.st_size==sizes[i]&&pread(f,magic,2,1080)==2&&magic[0]==0x53&&magic[1]==0xef;
     if(ok&&hash&&i==0){SHA256_CTX ctx;SHA256_Init(&ctx);std::vector<unsigned char> b(262144);ssize_t n;
         while((n=read(f,b.data(),b.size()))>0)SHA256_Update(&ctx,b.data(),n);
-        unsigned char raw[32];char text[65];SHA256_Final(raw,&ctx);for(int j=0;j<32;++j)snprintf(text+j*2,3,"%02x",raw[j]);ok=n==0&&approvedSystem(profile,text);
+        unsigned char raw[32];char text[65];SHA256_Final(raw,&ctx);for(int j=0;j<32;++j)snprintf(text+j*2,3,"%02x",raw[j]);ok=n==0&&approvedSystem(profile,text,signedProfile);
     }
     close(f);return ok;
 }
@@ -61,10 +84,12 @@ bool mountCard(){
 bool prepared(const Profile& profile,bool hash){
     const auto dir=sdPath(profile);
     struct stat st;
-    if(lstat(dir.c_str(),&st)||!S_ISDIR(st.st_mode)||st.st_dev!=makedev(179,65)||
-       readText(dir+"/owner")!=profile.owner)return false;
+    if(lstat(dir.c_str(),&st)||!S_ISDIR(st.st_mode)||st.st_dev!=makedev(179,65))return false;
+    const auto owner=sdMetadata(dir+"/owner",64);
+    const bool signedProfile=owner==leo::signedSdOwner(&profile==&android);
+    if(!signedProfile&&owner!=profile.owner)return false;
     if(access((std::string(profile.root)+"/init").c_str(),X_OK))return false;
-    for(int i=0;i<3;++i)if(!image(profile,i,hash))return false;
+    for(int i=0;i<3;++i)if(!image(profile,i,hash,signedProfile))return false;
     return true;
 }
 bool attach(const Profile& profile){

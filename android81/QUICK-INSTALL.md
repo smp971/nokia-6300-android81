@@ -2,6 +2,20 @@
 
 **Nokia 6300 4G TA-1286 · target geometry for development unit 695d**
 
+## Independent Recovery and ROM releases
+
+With a signed-ROM-capable KeyShell Recovery, copy a signed KeyShell or KaiOS ZIP
+anywhere on microSD and select it under **Install → Install from SD**. Choose
+**Prepare microSD** for an independent System, Data and Cache. To start that
+copy, choose **Boot from microSD** when preparation completes. You can also use
+**Boot and power → Boot from SD**. **Install to eMMC** is a separate
+destination that requires the original backups and erases internal data for a
+clean Android installation.
+
+New ROM ZIPs signed with the same trusted key and compatible with the same
+device and format can reuse the same Recovery. The numbered kits below still
+use their documented archive-specific Recovery. [Build and sign independent releases](LEO-RECOVERY.md#build-and-sign-independently)
+
 ## ROM with the Nokia battery service
 
 The ROM builder accepts `--vm-bms` with `/system/bin/vm_bms` extracted
@@ -14,7 +28,8 @@ driver and battery profile.
 
 The same binary can be placed in `device/nokia/leo/local/vm_bms` for the
 AOSP Leo Go product. Keep this stock component outside the source repository.
-Use the Recovery built for the exact updated ROM ZIP.
+Package the ROM as a signed ZIP for the new Recovery, or use the matching
+Recovery when installing the older pinned ZIP.
 
 ## December 17 ROM and Recovery kit
 
