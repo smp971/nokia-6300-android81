@@ -104,7 +104,7 @@ public final class GlobalSearchActivity extends LeoActivity {
   };
   UiTypography.text(query,18);
   query.setSingleLine(true);
-  query.setTextColor(android.graphics.Color.WHITE);
+  query.setTextColor(palette.foreground());
   query.setHintTextColor(palette.secondary());
   query.setFilters(new InputFilter[]{new InputFilter.LengthFilter(80)});
   setInputMode();

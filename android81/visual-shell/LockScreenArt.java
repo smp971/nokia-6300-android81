@@ -39,7 +39,7 @@ final class LockScreenArt {
         if (wallpaper != null && HomeStyle.index(context)==0 && !HomeStyle.contrast(context)) {
             paint.setColor(Color.WHITE);
             canvas.drawBitmap(wallpaper, null, bounds, paint);
-            paint.setColor(palette.slate()?0xb0101c27:0x99060913);
+            paint.setColor(palette.wallpaperScrim(palette.slate()?0xb0101c27:0x99060913));
             canvas.drawRect(bounds, paint);
             return;
         }
@@ -55,8 +55,8 @@ final class LockScreenArt {
     }
 
     void clock(Canvas canvas, String time, String date, int offset) {
-        paint.setTypeface(HomeStyle.contrast(context)||activePalette.slate()?STRONG_CLOCK:CLOCK);
-        paint.setColor(Color.WHITE);
+        paint.setTypeface(HomeStyle.contrast(context)||activePalette.slate()||activePalette.androidStyle()?STRONG_CLOCK:CLOCK);
+        paint.setColor(activePalette.foreground());
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setTextSize(62);
         float width = paint.measureText(time);
@@ -78,7 +78,7 @@ final class LockScreenArt {
                 canvas.drawRect(0,292,240,293,paint);
             }else UiChrome.slateFooter(canvas,paint,palette,292,320);
         }else panel(canvas,awaitingStar?palette.selection:palette.bar,12,293,228,316,7);
-        int color=awaitingStar?palette.ink:palette.slate()?palette.accent:Color.WHITE;
+        int color=awaitingStar?palette.ink:(palette.slate()||palette.androidStyle())?palette.accent:palette.foreground();
         text(canvas,awaitingStar?L.t("Apasă * pentru deblocare"):L.t("Deblocare"),
             120,309,13,color,Paint.Align.CENTER,204);
     }
@@ -87,13 +87,13 @@ final class LockScreenArt {
         icons.sim(canvas,18,baseline,slot,available);
         String prefix="SIM "+(slot+1)+" · ";
         text(canvas,description.startsWith(prefix)?description.substring(prefix.length()):description,
-            31,baseline,11,Color.WHITE,Paint.Align.LEFT,197);
+            31,baseline,11,activePalette.foreground(),Paint.Align.LEFT,197);
     }
 
     void battery(Canvas canvas, int percent, boolean charging) {
         text(canvas, (charging ? "+ " : "") + percent + "%", 204, 22, 11,
-            Color.WHITE, Paint.Align.RIGHT, 56);
-        paint.setColor(Color.WHITE);
+            activePalette.foreground(), Paint.Align.RIGHT, 56);
+        paint.setColor(activePalette.foreground());
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(1);
         canvas.drawRoundRect(210, 13, 226, 23, 2, 2, paint);

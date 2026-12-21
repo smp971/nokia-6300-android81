@@ -352,7 +352,7 @@ public final class MessagesActivity extends LeoActivity {
                 lp.leftMargin=received?0:dp(18);lp.rightMargin=received?dp(18):0;bubble.setLayoutParams(lp);
                 ((TextView)bubble.getChildAt(0)).setText(m.body);
                 TextView meta=(TextView)bubble.getChildAt(1);meta.setText(statusMark(m.type,m.delivery)+" "+clock.format(new Date(m.date))+" · "+messageSim(m)+" · "+state(m));
-                meta.setTextColor(m.type==Telephony.Sms.MESSAGE_TYPE_FAILED||m.delivery==2?0xffffb4ab:palette.secondary());meta.setCompoundDrawables(slot(m)>=0&&slot(m)<2?new SimIcon(slot(m),dp(13),palette.accent):null,null,null,null);meta.setCompoundDrawablePadding(dp(4));
+                meta.setTextColor(m.type==Telephony.Sms.MESSAGE_TYPE_FAILED||m.delivery==2?palette.warningText(0xffffb4ab):palette.secondary());meta.setCompoundDrawables(slot(m)>=0&&slot(m)<2?new SimIcon(slot(m),dp(13),palette.accent):null,null,null,null);meta.setCompoundDrawablePadding(dp(4));
                 row.setTag(received);paintBubble(row,i==focus[0]);return row;
             }
         };

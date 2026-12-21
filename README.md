@@ -44,6 +44,25 @@ feature-phone character; the apps use native Android views and Canvas.
 
 ## On the actual phone
 
+<a id="android-themes"></a>
+
+### Android · Light and Android · Dark
+
+Both themes use the same keypad layout, with Android 8.1-inspired surfaces,
+a teal accent and a visible D-pad focus state. Open **Settings → Appearance →
+Themes → Complete theme packs**, choose **Android · Light** or **Android · Dark**,
+then use **Apply → Colors only across all apps** to keep your wallpaper and font.
+
+These are 240 × 320 captures from the Nokia 6300 4G TA-1286.
+[Download the KeyShell APK with both themes](https://github.com/smp971/nokia-6300-android81/releases/tag/keyshell-android-themes-v1.0)
+
+| Theme | Home | Apps | Settings | Quick settings |
+| --- | :---: | :---: | :---: | :---: |
+| **Android · Light** | <a href="android81/screenshots/android-themes/light-home.png"><img src="android81/screenshots/android-themes/light-home.png" width="155" alt="Android Light Home with a bright clock card and app shortcuts"></a> | <a href="android81/screenshots/android-themes/light-launcher.png"><img src="android81/screenshots/android-themes/light-launcher.png" width="155" alt="Android Light app grid with a teal focus outline"></a> | <a href="android81/screenshots/android-themes/light-settings.png"><img src="android81/screenshots/android-themes/light-settings.png" width="155" alt="Android Light Settings with the Appearance tab selected"></a> | <a href="android81/screenshots/android-themes/light-quick-settings.png"><img src="android81/screenshots/android-themes/light-quick-settings.png" width="155" alt="Android Light quick controls with brightness and media sliders"></a> |
+| **Android · Dark** | <a href="android81/screenshots/android-themes/dark-home.png"><img src="android81/screenshots/android-themes/dark-home.png" width="155" alt="Android Dark Home with a graphite clock card and app shortcuts"></a> | <a href="android81/screenshots/android-themes/dark-launcher.png"><img src="android81/screenshots/android-themes/dark-launcher.png" width="155" alt="Android Dark app grid with a pale teal focus outline"></a> | <a href="android81/screenshots/android-themes/dark-settings.png"><img src="android81/screenshots/android-themes/dark-settings.png" width="155" alt="Android Dark Settings with the Appearance tab selected"></a> | <a href="android81/screenshots/android-themes/dark-quick-settings.png"><img src="android81/screenshots/android-themes/dark-quick-settings.png" width="155" alt="Android Dark quick controls with brightness and media sliders"></a> |
+
+[See both options in the Theme packs picker](android81/screenshots/android-themes/theme-packs.png)
+
 ### Slate · 16 December 2026
 
 Slate is a keypad-first theme with a centered Home clock, a flatter app grid,
@@ -139,7 +158,7 @@ The music player has a silent preview. Radio and the recorder are idle.
 | **Interactive shell** | Home, app grid/list, contextual cards, Settings, global menu, notifications, pointer and native daily apps |
 | **Physical input** | D-pad/softkeys, multi-tap, Romanian T9, personal dictionary and keypad adaptations for Android screens |
 | **Current catalog** | **50 stable destinations**: 36 available in the full launcher and 14 contextual or Settings entries; some share an app implementation |
-| **Appearance** | 19 palettes including Slate, per-app themes, Gaia icons and wallpapers, adjustable text and three shared Home/standby presets |
+| **Appearance** | 21 palettes including Android · Light, Android · Dark and Slate, per-app themes, Gaia icons and wallpapers, adjustable text and three shared Home/standby presets |
 | **Delivery** | Source, signed app builders, versioned app bundles, recovery/ROM packaging and dated hardware reports |
 
 The [December audit](android81/UI-AUDIT-2026-12-02.md) maps all 50 destinations to
@@ -219,7 +238,7 @@ still needs a listening result.
 | Area | Current functionality | Evidence / boundary |
 | --- | --- | --- |
 | **Home and launcher** | Clock/date, real per-SIM operator and RAT, compact cached weather, automatic/manual cards, unread counts, four configurable shortcuts, five customizable launcher folders, grid/list and editable layout | **Device + Local:** current Home/standby and physical-key checks; fixture weather/counts in the gallery. [Home guide](android81/LEO-HOME.md) |
-| **Standby and themes** | Digital clock, cached weather with age, alarms, unread counters, media/notification area; classic/minimal/high-contrast presets, text scaling and per-app colors | **Device + Local:** 18 palettes × three text sizes × three Home presets. Standby is an accidental-key guard. [UI refresh](android81/HOME-STANDBY-UI.md) |
+| **Standby and themes** | Digital clock, cached weather with age, alarms, unread counters, media/notification area; classic/minimal/high-contrast presets, text scaling and per-app colors | **Device:** Light/Dark switching in Theme packs and current Home, launcher, Settings and quick settings captures. [Earlier standby checks](android81/HOME-STANDBY-UI.md) |
 | **Settings and notifications** | Six Settings tabs, native lists/forms/dialogs, app permissions, quick controls, Android notifications and a dedicated global menu | **Device:** keypad routes and selected Android screens/dialogs. Individual third-party app behavior varies. [Android integration](android81/ANDROID-KEYPAD-NAVIGATION.md) |
 | **Physical text input** | Multi-tap, Romanian diacritics, Romanian T9, candidate selection, private personal dictionary and optional learned ranking | **Device + host:** editor/word fixtures and physical typing history. English UI is available; English T9 remains open. [IME](android81/KEYPAD-IME.md) · [T9 follow-up](android81/LEO-DAILY-REFINEMENTS.md) |
 | **Phone, contacts and SMS** | Native dial/in-call UI, physical answer/end, contact tools, favorites, SMS conversation/editor, drafts, search and SIM markers | **Earlier Device + current Local UI:** recorded real incoming-call/audio and SMS trials; no calls/SMS in the current showcase. MMS remains absent. [Calling](android81/CALL-KEYPAD.md) · [Function inventory](android81/LEO-SHELL-AUDIT.md) |
@@ -343,10 +362,10 @@ Personalization → Home and standby**. [Full Home guide](android81/LEO-HOME.md)
 
 | Check | Result and scope |
 | --- | --- |
-| **Current shell APK** | `fbd4c88728151cccb1c55bb7d29a8f8cd14390ea38d0baf672ca5af3470b312c` · signed data update installed on the reference Nokia on 3 December |
+| **Current shell APK** | `92fb4a2c5dec4f777ac11ee39d78cc6c5736dcd72f8fdd59f40fb2dcbbc27a11` · signed app update tested on the reference Nokia. [Android theme release](https://github.com/smp971/nokia-6300-android81/releases/tag/keyshell-android-themes-v1.0) |
 | **Source inventory** | 50 fixed catalog entries, 36 launcher destinations and 14 contextual or Settings-only routes. The manifest declares 111 activities and one alias. |
-| **Current UI** | New gallery from the actual Nokia and source-specific Now Playing controls checked. [Audit and evidence](android81/UI-AUDIT-2026-12-02.md) |
-| **APK integrity** | All 431 earlier external dependency classes retained, 2,364 total classes, zero duplicate definitions. Home, accessibility, notifications listener and IME checked after replacement. |
+| **Current UI** | Both Android theme packs applied on the Nokia and captured in the gallery above. [December interface audit](android81/UI-AUDIT-2026-12-02.md) |
+| **3 December APK integrity** | All 431 earlier external dependency classes retained, 2,364 total classes, zero duplicate definitions. Home, accessibility, notifications listener and IME checked after replacement. |
 | **Earlier validation** | 700 Home/standby checks and 188 daily UI checks on the dated November build. [November evidence](android81/SHOWCASE-2026-11-23.md) |
 
 The installed APK is a newer app update on the existing Android port. Each
@@ -435,7 +454,7 @@ the latest KeyShell Recovery candidate still need separate handset trials.
 
 | Starting point | Route | Status |
 | --- | --- | --- |
-| **Already on a compatible Android port** | Build signed KeyShell/Keypad APKs and use the app-update workflow | Current source and installed shell verified. [App bundles](android81/RELEASE-APPS.md) |
+| **Already on a compatible KeyShell Android port** | Download the signed KeyShell APK with Android · Light and Android · Dark, or build KeyShell/Keypad APKs from source | [Android theme APK](https://github.com/smp971/nokia-6300-android81/releases/tag/keyshell-android-themes-v1.0) · [App-update workflow](android81/RELEASE-APPS.md) |
 | **Rooted KaiOS on the exact TA-1286 reference device** | Follow the recovery-entry, backup, clean-install and post-install procedure | Exact dated packages have hardware evidence. Internal clean installation erases userdata. [Install / stock return](android81/FLASH-FROM-STOCK.md) |
 | **Firmware/recovery artifacts** | Use the package index, checksums and the guide matching the specific archive | Public December release and earlier dated packages. Some historical November kits require access. [Package index](android81/GITHUB-PACKAGES.md) · [Releases](https://github.com/smp971/nokia-6300-android81/releases) |
 | **microSD profiles** | Use the matching SD storage layout and Recovery | Dated boot evidence; complete SD telephony/data validation remains open. [SD boot](android81/KAIOS-SD.md) · [Recovery](android81/LEO-RECOVERY.md) |

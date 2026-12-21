@@ -2,7 +2,6 @@ package ro.leo.visual;
 
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
@@ -26,7 +25,7 @@ final class UiChrome {
     static final Typeface TITLE = Typeface.create("sans-serif-medium", Typeface.NORMAL);
 
     static Drawable panel(Appearance.Palette palette, float density, boolean footer) {
-        if (!footer && !palette.slate()) return new ColorDrawable(palette.bar);
+        if (!footer && !palette.slate() && !palette.androidStyle()) return new ColorDrawable(palette.bar);
         LayerDrawable surface = new LayerDrawable(new Drawable[]{
             new ColorDrawable(palette.bar), new ColorDrawable(palette.divider())
         });
@@ -61,7 +60,7 @@ final class UiChrome {
 
     static Drawable row(Appearance.Palette palette, int radius, int stripe) {
         android.graphics.drawable.GradientDrawable fill=Appearance.surface(palette.selection,0);
-        fill.setStroke(Math.max(1,stripe),palette.accent);
+        if(!palette.androidStyle())fill.setStroke(Math.max(1,stripe),palette.accent);
         LayerDrawable selected = new LayerDrawable(new Drawable[]{
             fill, new ColorDrawable(palette.accent)
         });
@@ -82,11 +81,12 @@ final class UiChrome {
             new int[]{android.R.attr.state_selected},
             new int[]{android.R.attr.state_focused},
             new int[]{android.R.attr.state_pressed}, new int[0]
-        }, new int[]{palette.secondary(), palette.ink, palette.ink, palette.ink, Color.WHITE});
+        }, new int[]{palette.secondary(), palette.ink, palette.ink, palette.ink, palette.foreground()});
     }
 
     static void list(LeoActivity owner, ListView list) {
-        list.setPadding(owner.dp(8), 0, owner.dp(8), 0);
+        int side=owner.palette.androidStyle()?0:owner.dp(8);
+        list.setPadding(side, 0, side, 0);
         list.setDivider(new ColorDrawable(owner.palette.divider()));
         list.setDividerHeight(owner.dp(1));
         list.setSelector(android.R.color.transparent);
@@ -110,7 +110,7 @@ final class UiChrome {
 
     static void field(EditText field, Appearance.Palette palette, int padding) {
         field.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[0]},
-            new int[]{palette.secondary(),Color.WHITE}));
+            new int[]{palette.secondary(),palette.foreground()}));
         field.setHintTextColor(palette.secondary());
         field.setHighlightColor(Appearance.mix(palette.card, palette.accent, .45f));
         field.setBackground(Appearance.fieldSurface(palette, padding));
@@ -142,6 +142,23 @@ final class UiChrome {
         view.invalidate();
     }
 
+    static void refreshLabelColors(View view,Appearance.Palette previous,Appearance.Palette palette) {
+        if(view instanceof TextView && !(view instanceof Button) && !(view instanceof EditText)) {
+            TextView label=(TextView)view;
+            ColorStateList colors=label.getTextColors();
+            if(!colors.isStateful()) {
+                int color=colors.getDefaultColor();
+                if(color==previous.foreground())label.setTextColor(palette.foreground());
+                else if(color==previous.secondary())label.setTextColor(palette.secondary());
+                else if(color==previous.accent)label.setTextColor(palette.accent);
+            }
+        }
+        if(view instanceof ViewGroup) {
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++)refreshLabelColors(group.getChildAt(i),previous,palette);
+        }
+    }
+
     static void tab(TextView tab, Appearance.Palette palette, boolean active, int line) {
         LayerDrawable surface = new LayerDrawable(new Drawable[]{
             new ColorDrawable(active && palette.slate() ? palette.card : palette.bar),
@@ -157,7 +174,7 @@ final class UiChrome {
         tab.setBackground(states);
         tab.setTextColor(new ColorStateList(new int[][]{
             new int[]{android.R.attr.state_focused}, new int[0]
-        }, new int[]{palette.ink, active ? Color.WHITE : palette.secondary()}));
+        }, new int[]{palette.ink, active ? (palette.androidStyle()?palette.accent:palette.foreground()) : palette.secondary()}));
     }
 
     static void header(Canvas canvas, String title, Appearance.Palette palette, Paint paint) {
@@ -170,16 +187,18 @@ final class UiChrome {
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(palette.bar);
         canvas.drawRect(0, 0, 240, HEADER_DP, paint);
-        if (palette.slate()) {
+        if (palette.slate()||palette.androidStyle()) {
             paint.setColor(palette.divider());
             canvas.drawRect(0, HEADER_DP - 1, 240, HEADER_DP, paint);
-            paint.setColor(palette.accent);
-            canvas.drawRect(0, 9, 3, HEADER_DP - 9, paint);
+            if(palette.slate()){
+                paint.setColor(palette.accent);
+                canvas.drawRect(0, 9, 3, HEADER_DP - 9, paint);
+            }
         }
         paint.setTypeface(TITLE);
         paint.setTextAlign(Paint.Align.LEFT);
         paint.setTextSize(22*scale);
-        paint.setColor(Color.WHITE);
+        paint.setColor(palette.foreground());
         Paint.FontMetrics metrics=paint.getFontMetrics();
         canvas.drawText(KeypadText.fit(paint, title, 216), 12,
             (HEADER_DP-metrics.ascent-metrics.descent)/2,paint);

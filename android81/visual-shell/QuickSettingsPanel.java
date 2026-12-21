@@ -37,7 +37,7 @@ final class QuickSettingsPanel extends View {
         icons=new SettingsIcon[2][7];for(int active=0;active<2;active++)for(int i=0;i<7;i++)icons[active][i]=new SettingsIcon(getContext(),glyphs[i],Math.round(dp((i<5?22:18)*scale)),ColorStateList.valueOf(active==1?palette.ink:palette.accent));
     }
     private float layout(int width){
-        boolean compact=palette.slate();
+        boolean compact=palette.slate()||palette.androidStyle();
         float edge=dp(6),gap=dp(compact?4:5),tile=dp((compact?53:58)*scale),slider=dp((compact?38:44)*scale),available=width-2*edge;
         float two=(available-gap)/2,three=(available-2*gap)/3,y=edge;
         bounds[0].set(edge,y,edge+two,y+tile);bounds[1].set(edge+two+gap,y,width-edge,y+tile);y+=tile+gap;
@@ -50,7 +50,7 @@ final class QuickSettingsPanel extends View {
         for(int i=0;i<5;i++)tile(canvas,i);slider(canvas,BRIGHTNESS,state.brightnessPercent(),5,100,state.brightnessPercent()+"%",state.writable);slider(canvas,MEDIA,state.media,0,state.mediaMax,state.media+" / "+state.mediaMax,state.mediaMax>0);
     }
     private void surface(Canvas canvas,RectF box,boolean active,int item){
-        float radius=dp(palette.slate()?6:11);
+        float radius=dp(palette.slate()?6:palette.androidStyle()?8:11);
         paint.setStyle(Paint.Style.FILL);paint.setColor(active?palette.selection:palette.card);canvas.drawRoundRect(box,radius,radius,paint);
         if(hasFocus()&&selected==item){
             float inset=dp(1);
@@ -66,20 +66,20 @@ final class QuickSettingsPanel extends View {
     private void icon(Canvas canvas,int item,boolean active,float x,float y){Drawable drawable=icons[active?1:0][item];canvas.save();canvas.translate(x-drawable.getBounds().width()/2f,y-drawable.getBounds().height()/2f);drawable.draw(canvas);canvas.restore();}
     private void tile(Canvas canvas,int item){
         RectF box=bounds[item];boolean active=state.toggles[item]==QuickSettingsControls.ON;surface(canvas,box,active,item);
-        boolean compact=palette.slate();
+        boolean compact=palette.slate()||palette.androidStyle();
         icon(canvas,item,active,box.centerX(),box.top+dp((compact?15:17)*scale));
-        int ink=active?palette.ink:Color.WHITE,secondary=active?Appearance.mix(palette.selection,palette.ink,.82f):palette.secondary();
+        int ink=active?palette.ink:palette.foreground(),secondary=active?Appearance.mix(palette.selection,palette.ink,.82f):palette.secondary();
         label(canvas,QuickSettingsControls.TITLES[item],box.centerX(),box.top+dp((compact?38:43)*scale),13,ink,Paint.Align.CENTER,box.width()-dp(12));
         label(canvas,state.labels[item],box.centerX(),box.top+dp((compact?49:55)*scale),10,secondary,Paint.Align.CENTER,box.width()-dp(12));
-        if(item<4){paint.setColor(state.toggles[item]==QuickSettingsControls.BUSY?0xfff2cc80:active?0xff91dcb6:palette.divider());canvas.drawCircle(box.right-dp(9),box.top+dp(9),dp(2.4f),paint);}
+        if(item<4){paint.setColor(state.toggles[item]==QuickSettingsControls.BUSY?0xfff2cc80:active?(palette.androidStyle()?palette.accent:0xff91dcb6):palette.divider());canvas.drawCircle(box.right-dp(9),box.top+dp(9),dp(2.4f),paint);}
     }
     private void slider(Canvas canvas,int item,int value,int min,int max,String text,boolean available){
         RectF box=bounds[item];surface(canvas,box,false,item);int color=available?palette.accent:palette.secondary();
-        label(canvas,QuickSettingsControls.TITLES[item],box.left+dp(10),box.top+dp(15*scale),13,Color.WHITE,Paint.Align.LEFT,box.width()-dp(78*scale));
+        label(canvas,QuickSettingsControls.TITLES[item],box.left+dp(10),box.top+dp(15*scale),13,palette.foreground(),Paint.Align.LEFT,box.width()-dp(78*scale));
         String status = text;
         if (!available) status = item == BRIGHTNESS ? L.t("Fără acces") : L.t("Lipsă");
         label(canvas,status,box.right-dp(10),box.top+dp(15*scale),12,color,Paint.Align.RIGHT,dp(68*scale));
-        float y=box.top+dp((palette.slate()?26:31)*scale),left=box.left+dp(34*scale),right=box.right-dp(12),radius=dp(4),progress=max<=min?0:Math.max(0,Math.min(1,(value-min)/(float)(max-min)));
+        float y=box.top+dp(((palette.slate()||palette.androidStyle())?26:31)*scale),left=box.left+dp(34*scale),right=box.right-dp(12),radius=dp(4),progress=max<=min?0:Math.max(0,Math.min(1,(value-min)/(float)(max-min)));
         icon(canvas,item,false,box.left+dp(18*scale),y);paint.setColor(palette.divider());canvas.drawRoundRect(left,y-radius,right,y+radius,radius,radius,paint);
         float thumb=left+(right-left)*progress;paint.setColor(color);if(thumb>left)canvas.drawRoundRect(left,y-radius,thumb,y+radius,radius,radius,paint);canvas.drawCircle(thumb,y,dp(selected==item&&hasFocus()?6:5),paint);
     }

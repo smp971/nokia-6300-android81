@@ -30,7 +30,7 @@ final class HomeWeatherArt {
         icons.weather(canvas, bounds.left+18, bounds.centerY(), 26, weather==null?-1:weather.weatherCode);
         paint.setTypeface(android.graphics.Typeface.DEFAULT);
         paint.setTextAlign(Paint.Align.LEFT);
-        paint.setColor(android.graphics.Color.WHITE);
+        paint.setColor(palette.foreground());
         paint.setTextSize(13*scale);
         float left=bounds.left+37, width=bounds.right-left-7;
         canvas.drawText(KeypadText.fit(paint, headline(weather), width), left, bounds.centerY()-3, paint);

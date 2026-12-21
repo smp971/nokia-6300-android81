@@ -2,7 +2,6 @@ package ro.leo.visual;
 
 import android.app.Dialog;
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -63,8 +62,8 @@ final class KeypadDialog extends Dialog {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(8), dp(3), dp(8), dp(3));
         header.setBackground(UiChrome.panel(palette,context.getResources().getDisplayMetrics().density,false));
-        if(palette.slate())header.setMinimumHeight(dp(UiChrome.HEADER_DP));
-        TextView heading = label(title, 22, Color.WHITE);
+        if(palette.slate()||palette.androidStyle())header.setMinimumHeight(dp(UiChrome.HEADER_DP));
+        TextView heading = label(title, 22, palette.foreground());
         heading.setTypeface(UiChrome.TITLE);
         heading.setMaxLines(2);
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
@@ -87,7 +86,7 @@ final class KeypadDialog extends Dialog {
                 TextView row;
                 if (reuse instanceof TextView) row = (TextView) reuse;
                 else {
-                    row = label("", 19, Color.WHITE);
+                    row = label("", 19, palette.foreground());
                     UiChrome.listRow(getContext(), row, palette);
                     row.setMaxLines(2);
                     row.setGravity(Gravity.CENTER_VERTICAL);
@@ -119,7 +118,7 @@ final class KeypadDialog extends Dialog {
         String[] captions = {numbered && items.length > 0 ? "1–" + Math.min(9, items.length) : "",
                 items.length == 0 ? "" : L.t("Alege"), L.t("Înapoi")};
         for (int i = 0; i < captions.length; i++) {
-            TextView label = label(captions[i], 12, i == 1 ? palette.accent : Color.WHITE);
+            TextView label = label(captions[i], 12, i == 1 ? palette.accent : palette.foreground());
             label.setSingleLine(true);
             label.setPadding(dp(5), 0, dp(5), 0);
             if(palette.slate()){
@@ -177,11 +176,7 @@ final class KeypadDialog extends Dialog {
         Window window = getWindow();
         window.setBackgroundDrawable(new ColorDrawable(palette.background));
         window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(palette.bar);
-        window.setNavigationBarColor(palette.bar);
-        View decor = window.getDecorView();
-        decor.setSystemUiVisibility(SystemChrome.darkFlags(decor.getSystemUiVisibility()));
+        SystemChrome.apply(window,palette);
         WindowManager.LayoutParams attributes = window.getAttributes();
         attributes.windowAnimations = 0;
         window.setAttributes(attributes);

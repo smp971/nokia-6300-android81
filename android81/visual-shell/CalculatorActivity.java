@@ -2,7 +2,6 @@ package ro.leo.visual;
 import ro.leo.i18n.L;
 
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -16,10 +15,10 @@ public final class CalculatorActivity extends LeoActivity {
     public void onCreate(Bundle state) {
         super.onCreate(state);palette=Appearance.palette(this);
         if(state!=null) { expression=state.getString("expression",""); result=state.getBoolean("result");message=state.getString("message",""); }
-        getWindow().setStatusBarColor(palette.bar);
+        SystemChrome.apply(this,palette);
         face=new Face(); setContentView(face);
     }
-    protected void onResume(){super.onResume();if(face!=null){face.chrome.appearance(this);face.labels.appearance();face.invalidate();}}
+    protected void onResume(){super.onResume();palette=Appearance.palette(this);SystemChrome.apply(this,palette);if(face!=null){face.chrome.appearance(this);face.labels.appearance();face.invalidate();}}
     protected void onSaveInstanceState(Bundle state) {
         state.putString("expression",expression); state.putBoolean("result",result);state.putString("message",message);super.onSaveInstanceState(state);
     }
@@ -86,7 +85,7 @@ public final class CalculatorActivity extends LeoActivity {
             p.setStyle(Paint.Style.FILL);p.setColor(palette.card);c.drawRoundRect(8,52,232,165,6,6,p);
             labels.draw(c,L.t(result?"Rezultat":"Expresie"),20,76,14,palette.accent,Paint.Align.LEFT,200);
             String shown=expression.isEmpty()?"0":expression.replace('*','×').replace('/','÷');
-            labels.prepare(36,Color.WHITE,Paint.Align.RIGHT);c.drawText(KeypadText.tail(p,shown,200),220,127,p);
+            labels.prepare(36,palette.foreground(),Paint.Align.RIGHT);c.drawText(KeypadText.tail(p,shown,200),220,127,p);
             labels.draw(c,message,20,156,13,palette.secondary(),Paint.Align.LEFT,200);
             String[] keys={"↑  +","↓  −","←  ×","→  ÷"};
             for(int i=0;i<4;i++){float x=8+i*57;p.setColor(palette.card);c.drawRoundRect(x,184,x+53,232,4,4,p);

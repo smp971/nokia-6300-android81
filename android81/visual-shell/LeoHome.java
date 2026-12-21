@@ -29,6 +29,7 @@ final class LeoHome {
     private int tile;
     private int focus;
     private int divider;
+    private int primaryColor,secondaryColor;
     private float textScale;
     private int homeStyle;
     private boolean highContrast;
@@ -40,8 +41,10 @@ final class LeoHome {
         if (palette != screen.palette) {
             palette = screen.palette;
             tile = Appearance.mix(palette.background, palette.card, .88f);
-            focus = Appearance.mix(tile, palette.accent, .22f);
-            divider = Appearance.mix(palette.background, palette.accent, .26f);
+            focus = palette.androidStyle()?palette.selection:Appearance.mix(tile, palette.accent, .22f);
+            divider = palette.androidStyle()?palette.divider():Appearance.mix(palette.background, palette.accent, .26f);
+            primaryColor = palette.androidStyle()?palette.foreground():INK;
+            secondaryColor = palette.androidStyle()?palette.secondary():MUTED;
         }
         textScale = screen.textScale;
         homeStyle=screen.homeStyle;
@@ -52,7 +55,7 @@ final class LeoHome {
         else drawHome(canvas, screen);
         if (!screen.message.isEmpty()) {
             surface(canvas, 8, 238, 232, 271, 11, tile);
-            text(canvas, screen.message, 120, 259, 12, INK, Paint.Align.CENTER, 208, MEDIUM);
+            text(canvas, screen.message, 120, 259, 12, primaryColor, Paint.Align.CENTER, 208, MEDIUM);
         }
         drawFooter(canvas, screen);
     }
@@ -62,13 +65,13 @@ final class LeoHome {
         if (screen.wallpaper != null && homeStyle==0 && !highContrast) {
             paint.setColor(Color.WHITE);
             canvas.drawBitmap(screen.wallpaper, null, wallpaperBounds, paint);
-            paint.setColor(palette.slate()?0xa0101c27:0x66000000);
+            paint.setColor(palette.wallpaperScrim(palette.slate()?0xa0101c27:0x66000000));
             canvas.drawRect(wallpaperBounds, paint);
         }
         if (screen.homePart(canvas, 0, 6, 4, 234, 131)) {
             if(homeStyle==0&&!highContrast){
-                if(palette.slate()){
-                    surface(canvas,6,4,234,131,5,palette.background);
+                if(palette.slate()||palette.androidStyle()){
+                    surface(canvas,6,4,234,131,5,palette.androidStyle()?palette.card:palette.background);
                     paint.setColor(palette.divider());
                     canvas.drawRect(13,130,227,131,paint);
                 }else surface(canvas,6,4,234,131,9,Appearance.mix(palette.background,palette.card,.32f));
@@ -82,7 +85,7 @@ final class LeoHome {
         }
         boolean slate = palette.slate();
         editableText(canvas, screen, 2, screen.time, slate?120:12, 89,
-            screen.compactClock ? 40 : 56, INK, highContrast||slate?MEDIUM:CLOCK, slate);
+            screen.compactClock ? 40 : 56, primaryColor, highContrast||slate||palette.androidStyle()?MEDIUM:CLOCK, slate);
         editableText(canvas, screen, 3, screen.date, slate?120:14, 112, 13, palette.secondary(), REGULAR, slate);
         if((screen.weatherAvailable()||screen.editing)&&screen.homePart(canvas,8,9,137,231,180)){
             if(screen.shortcut==MainActivity.Screen.WEATHER_FOCUS)tile(canvas,9,137,231,180,8,true);
@@ -143,7 +146,7 @@ final class LeoHome {
             // Two compact SIM cards need separate operator/detail baselines to
             // keep the carrier readable beside VoLTE, RAT and the globe.
             if(bounds.width()<150){
-                text(canvas,screen.simLabels[slot],bounds.left+23,bounds.top+10.5f*textScale,10,INK,Paint.Align.LEFT,bounds.width()-29,MEDIUM);
+                text(canvas,screen.simLabels[slot],bounds.left+23,bounds.top+10.5f*textScale,10,primaryColor,Paint.Align.LEFT,bounds.width()-29,MEDIUM);
                 float detailBaseline=bounds.top+22.5f*textScale;
                 text(canvas,technology,bounds.left+23,detailBaseline,9.5f,palette.accent,Paint.Align.LEFT,bounds.width()-29-(internet?14:0),MEDIUM);
                 if(internet)screen.dashboardArt.internet(canvas,bounds.right-10,detailBaseline,palette.accent);
@@ -158,7 +161,7 @@ final class LeoHome {
                 text(canvas, technology, detailRight, baseline, 10, palette.accent, Paint.Align.RIGHT,
                     suffixWidth, MEDIUM);
             }
-            text(canvas, screen.simLabels[slot], bounds.left + 23, baseline, 10, INK, Paint.Align.LEFT,
+            text(canvas, screen.simLabels[slot], bounds.left + 23, baseline, 10, primaryColor, Paint.Align.LEFT,
                     bounds.width() - 29 - suffixWidth, MEDIUM);
             canvas.restore();
         }
@@ -168,16 +171,16 @@ final class LeoHome {
         if (!screen.homePart(canvas, 5, 9, top, 231, top + 46)) return;
         tile(canvas, 9, top, 231, top + 46, 8, screen.shortcut >= 4);
         if (screen.cards.length == 0) {
-            text(canvas, L.t("Carduri"), 20, top + 26, 13, MUTED, Paint.Align.LEFT, 195, MEDIUM);
+            text(canvas, L.t("Carduri"), 20, top + 26, 13, secondaryColor, Paint.Align.LEFT, 195, MEDIUM);
             canvas.restore();
             return;
         }
         HomeCards.Card card = screen.cards[screen.cardIndex];
         if(card.type==5){
             String[] lines=card.main.split(" · ",2);
-            text(canvas,lines[0],20,top+19,14,INK,Paint.Align.LEFT,198,MEDIUM);
+            text(canvas,lines[0],20,top+19,14,primaryColor,Paint.Align.LEFT,198,MEDIUM);
             text(canvas,lines.length>1?lines[1]:card.title,20,top+38,12,
-                lines.length>1?INK:palette.secondary(),Paint.Align.LEFT,198,REGULAR);
+                lines.length>1?primaryColor:palette.secondary(),Paint.Align.LEFT,198,REGULAR);
             canvas.restore();return;
         }
         float left = 20;
@@ -193,7 +196,7 @@ final class LeoHome {
             }
         }
         text(canvas, card.title, left, top + 15, 10, palette.accent, Paint.Align.LEFT, 165 - left, MEDIUM);
-        text(canvas, card.main, left, top + 36, 13, INK, Paint.Align.LEFT,
+        text(canvas, card.main, left, top + 36, 13, primaryColor, Paint.Align.LEFT,
             223 - left, MEDIUM);
         if (screen.cards.length > 1) {
             String page = (screen.cardIndex + 1) + "/" + screen.cards.length ;
@@ -209,30 +212,32 @@ final class LeoHome {
             float left = 9 + i * 56;
             if(screen.shortcut==i)tile(canvas,left,top,left+54,top+39,7,true);
             icon(canvas, screen, app, left + 27, top + 13, .46f);
-            text(canvas, screen.names[app], left + 27, top + 37, 9, INK, Paint.Align.CENTER, 52, MEDIUM);
+            text(canvas, screen.names[app], left + 27, top + 37, 9, primaryColor, Paint.Align.CENTER, 52, MEDIUM);
         }
         canvas.restore();
     }
 
     private void drawApps(Canvas canvas, MainActivity.Screen screen) {
         String title=screen.folder>=0?LauncherFolders.label(LauncherFolders.FIRST+screen.folder):L.t("Aplicații");
-        if(palette.slate()){
+        if(palette.slate()||palette.androidStyle()){
             paint.setColor(palette.bar);
             canvas.drawRect(0,0,WIDTH,49,paint);
             paint.setColor(palette.divider());
             canvas.drawRect(0,48,WIDTH,49,paint);
-            paint.setColor(palette.accent);
-            canvas.drawRect(0,10,3,33,paint);
+            if(palette.slate()){
+                paint.setColor(palette.accent);
+                canvas.drawRect(0,10,3,33,paint);
+            }
         }
-        text(canvas, title, 11, 26, 22, INK, Paint.Align.LEFT, 157, MEDIUM);
+        text(canvas, title, 11, 26, 22, primaryColor, Paint.Align.LEFT, 157, MEDIUM);
         String count = screen.order.length == 0 ? "0" : (screen.selected + 1) + " / " + screen.order.length;
         if (!screen.list && screen.pageCount() > 1) {
             count = L.t("Pagina") + " " + (screen.pageIndex() + 1) + "/" + screen.pageCount();
         }
-        text(canvas, count, 229, 24, 11, MUTED, Paint.Align.RIGHT, 60, MEDIUM);
+        text(canvas, count, 229, 24, 11, secondaryColor, Paint.Align.RIGHT, 60, MEDIUM);
         int app = screen.focusedEntry();
         if (app < 0) {
-            text(canvas, L.t("Nicio aplicație"), 120, 144, 16, MUTED, Paint.Align.CENTER, 210, MEDIUM);
+            text(canvas, L.t("Nicio aplicație"), 120, 144, 16, secondaryColor, Paint.Align.CENTER, 210, MEDIUM);
             return;
         }
         String subtitle=LauncherFolders.label(app);
@@ -253,14 +258,14 @@ final class LeoHome {
             float y = top + step * (cell / 3);
             float center = x + APP_TILE_SIZE / 2f;
             boolean selected = i == screen.selected;
-            if(!palette.slate() || selected)
+            if((!palette.slate()&&!palette.androidStyle())||selected)
                 tile(canvas, x, y, x + APP_TILE_SIZE, y + APP_TILE_SIZE, 5, selected);
             icon(canvas, screen, app, center, y + 27, .84f);
             text(canvas, Integer.toString(cell + 1), palette.slate()?x+5:x+APP_TILE_SIZE-5, y + 12,
-                9, MUTED, palette.slate()?Paint.Align.LEFT:Paint.Align.RIGHT, 12, MEDIUM);
+                9, secondaryColor, palette.slate()?Paint.Align.LEFT:Paint.Align.RIGHT, 12, MEDIUM);
             String name = app == 9 ? "Android" : LauncherFolders.label(app);
             text(canvas, name, center, y + 60, palette.slate()?11:10,
-                palette.slate()&&selected?palette.accent:INK, Paint.Align.CENTER, APP_TILE_SIZE - 7, MEDIUM);
+                (palette.slate()||palette.androidStyle())&&selected?palette.accent:primaryColor, Paint.Align.CENTER, APP_TILE_SIZE - 7, MEDIUM);
         }
     }
 
@@ -271,12 +276,12 @@ final class LeoHome {
             int index = first + row;
             int app = screen.order[index];
             float y = top + row * 33;
-            if(palette.slate() && index != screen.selected){
+            if((palette.slate()||palette.androidStyle())&&index!=screen.selected){
                 paint.setColor(palette.divider());
                 canvas.drawRect(10,y+30,228,y+31,paint);
             }else tile(canvas, 9, y, 229, y + 30, palette.slate()?4:9, index == screen.selected);
             icon(canvas, screen, app, 26, y + 15, .45f);
-            text(canvas, LauncherFolders.label(app), 46, y + 20, 13, INK, Paint.Align.LEFT, 173, MEDIUM);
+            text(canvas, LauncherFolders.label(app), 46, y + 20, 13, primaryColor, Paint.Align.LEFT, 173, MEDIUM);
         }
         if (screen.order.length > count) {
             float track = 195;
@@ -301,17 +306,17 @@ final class LeoHome {
         if (screen.editing) center = L.t(HomeCanvasLayout.NAMES[screen.editItem]);
         String right = screen.editing || screen.grid ? L.t("Înapoi") : screen.names[screen.rightApp];
         if(palette.slate()){
-            slateFooterLabel(canvas,left,6,INK,Paint.Align.LEFT);
+            slateFooterLabel(canvas,left,6,primaryColor,Paint.Align.LEFT);
             slateFooterLabel(canvas,center,120,palette.accent,Paint.Align.CENTER);
-            slateFooterLabel(canvas,right,234,INK,Paint.Align.RIGHT);
+            slateFooterLabel(canvas,right,234,primaryColor,Paint.Align.RIGHT);
             return;
         }
-        text(canvas, left, 9, 293, 11, INK, Paint.Align.LEFT, 67, MEDIUM);
+        text(canvas, left, 9, 293, 11, primaryColor, Paint.Align.LEFT, 67, MEDIUM);
         if (!center.isEmpty()) {
-            surface(canvas, 78, 281, 162, 298, 8, focus);
-            text(canvas, center, 120, 293, 10, INK, Paint.Align.CENTER, 76, MEDIUM);
+            if(!palette.androidStyle())surface(canvas, 78, 281, 162, 298, 8, focus);
+            text(canvas, center, 120, 293, 10, palette.androidStyle()?palette.accent:primaryColor, Paint.Align.CENTER, 76, MEDIUM);
         }
-        text(canvas, right, 231, 293, 11, INK, Paint.Align.RIGHT, 67, MEDIUM);
+        text(canvas, right, 231, 293, 11, primaryColor, Paint.Align.RIGHT, 67, MEDIUM);
     }
 
     private void slateFooterLabel(Canvas canvas, String value, int x, int color, Paint.Align align) {

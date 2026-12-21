@@ -2,7 +2,6 @@ package ro.leo.visual;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import ro.leo.i18n.L;
 import org.json.JSONArray;
@@ -38,29 +37,29 @@ final class WeatherPanel {
         JSONObject current=data==null?null:data.optJSONObject("current");
         if(data==null){
             art.draw(canvas,120,123,45,-1);
-            text(canvas,L.t(busy?"Încarc prognoza…":"Prognoză indisponibilă"),120,184,17,Color.WHITE,Paint.Align.CENTER,216);
+            text(canvas,L.t(busy?"Încarc prognoza…":"Prognoză indisponibilă"),120,184,17,palette.foreground(),Paint.Align.CENTER,216);
         }else if(page==0){
             card(canvas,palette,80,180,false);art.draw(canvas,62,118,58,current==null?-1:current.optInt("weather_code",-1));
-            text(canvas,WeatherData.number(current,"temperature_2m","°"),171,135,40,Color.WHITE,Paint.Align.CENTER,110);
+            text(canvas,WeatherData.number(current,"temperature_2m","°"),171,135,40,palette.foreground(),Paint.Align.CENTER,110);
             text(canvas,WeatherData.code(current==null?-1:current.optInt("weather_code",-1)),120,168,16,palette.accent,Paint.Align.CENTER,208);
-            text(canvas,L.t("Resimțită ")+WeatherData.number(current,"apparent_temperature","°C"),16,204,15,Color.WHITE,Paint.Align.LEFT,208);
-            text(canvas,WeatherData.number(current,"relative_humidity_2m","%")+" · "+WeatherData.number(current,"wind_speed_10m"," km/h"),16,228,15,Color.WHITE,Paint.Align.LEFT,208);
+            text(canvas,L.t("Resimțită ")+WeatherData.number(current,"apparent_temperature","°C"),16,204,15,palette.foreground(),Paint.Align.LEFT,208);
+            text(canvas,WeatherData.number(current,"relative_humidity_2m","%")+" · "+WeatherData.number(current,"wind_speed_10m"," km/h"),16,228,15,palette.foreground(),Paint.Align.LEFT,208);
             text(canvas,L.t("Min / max · ")+daily(data,"temperature_2m_min",0,"°")+" / "+daily(data,"temperature_2m_max",0,"°"),16,252,15,palette.accent,Paint.Align.LEFT,208);
         }else if(page==1){
             int first=Math.max(0,Math.min(3,day-2));
             for(int i=first;i<Math.min(7,first+4);i++){
                 float top=79+(i-first)*45;boolean selected=i==day;card(canvas,palette,top,top+42,selected);
-                int primary=selected?palette.ink:Color.WHITE,secondary=selected?palette.ink:palette.secondary();
+                int primary=selected?palette.ink:palette.foreground(),secondary=selected?palette.ink:palette.secondary();
                 text(canvas,daily(data,"time",i,"")+" · "+daily(data,"temperature_2m_min",i,"°")+" / "+daily(data,"temperature_2m_max",i,"°"),17,top+18,14,primary,Paint.Align.LEFT,207);
                 text(canvas,WeatherData.code(code(data,i))+" · "+daily(data,"precipitation_probability_max",i,"%"),17,top+36,12,secondary,Paint.Align.LEFT,207);
             }
         }else{
-            text(canvas,daily(data,"time",day,""),120,98,18,Color.WHITE,Paint.Align.CENTER,216);
+            text(canvas,daily(data,"time",day,""),120,98,18,palette.foreground(),Paint.Align.CENTER,216);
             text(canvas,WeatherData.code(code(data,day)),120,125,16,palette.accent,Paint.Align.CENTER,216);
-            text(canvas,L.t("Min / max · ")+daily(data,"temperature_2m_min",day,"°")+" / "+daily(data,"temperature_2m_max",day,"°"),16,156,15,Color.WHITE,Paint.Align.LEFT,208);
-            text(canvas,L.t("Precipitații · ")+daily(data,"precipitation_probability_max",day,"%"),16,183,15,Color.WHITE,Paint.Align.LEFT,208);
-            text(canvas,L.t("Răsărit ")+daily(data,"sunrise",day,""),16,210,15,Color.WHITE,Paint.Align.LEFT,208);
-            text(canvas,L.t("Apus ")+daily(data,"sunset",day,""),16,237,15,Color.WHITE,Paint.Align.LEFT,208);
+            text(canvas,L.t("Min / max · ")+daily(data,"temperature_2m_min",day,"°")+" / "+daily(data,"temperature_2m_max",day,"°"),16,156,15,palette.foreground(),Paint.Align.LEFT,208);
+            text(canvas,L.t("Precipitații · ")+daily(data,"precipitation_probability_max",day,"%"),16,183,15,palette.foreground(),Paint.Align.LEFT,208);
+            text(canvas,L.t("Răsărit ")+daily(data,"sunrise",day,""),16,210,15,palette.foreground(),Paint.Align.LEFT,208);
+            text(canvas,L.t("Apus ")+daily(data,"sunset",day,""),16,237,15,palette.foreground(),Paint.Align.LEFT,208);
         }
         String freshness=status.isEmpty()?(updated==0?"":WeatherFreshness.label(System.currentTimeMillis(),updated)):status;
         text(canvas,freshness,120,269,10,palette.secondary(),Paint.Align.CENTER,222);

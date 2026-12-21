@@ -97,27 +97,27 @@ final class MediaPanel {
         paint.setTextSize(16);
         String[] lines = labels.lines(s.title,s.radio||s.internet?16:18,118);
         if (s.radio || s.internet) {
-            text(c, lines[0], 101, 101, 16, Color.WHITE, 118);
-            text(c, lines[1], 101, 122, 16, Color.WHITE, 118);
+            text(c, lines[0], 101, 101, 16, palette.foreground(), 118);
+            text(c, lines[1], 101, 122, 16, palette.foreground(), 118);
             text(c, s.detail, 101, 143, 12, palette.accent, 118);
             text(c, s.status, 14, 178, 13, palette.accent, 212);
-            text(c, s.signal, 14, 210, 12, Color.WHITE, 212);
+            text(c, s.signal, 14, 210, 12, palette.foreground(), 212);
         } else {
             boolean twoLines = !lines[1].isEmpty();
-            text(c, lines[0], 101, twoLines ? 101 : 108, 18, Color.WHITE, 118);
-            if (twoLines) text(c, lines[1], 101, 121, 18, Color.WHITE, 118);
+            text(c, lines[0], 101, twoLines ? 101 : 108, 18, palette.foreground(), 118);
+            if (twoLines) text(c, lines[1], 101, 121, 18, palette.foreground(), 118);
             text(c, s.artist, 101, twoLines ? 145 : 131, 13, palette.accent, 118);
             text(c, s.status, 14, 178, 13, palette.accent, 124);
             paint.setTextSize(11);
             String detail = KeypadText.fit(paint, s.detail, 82);
-            text(c, detail, 226 - paint.measureText(detail), 178, 11, Color.WHITE, 82);
+            text(c, detail, 226 - paint.measureText(detail), 178, 11, palette.foreground(), 82);
             box(c, 14, 190, 226, 195, Appearance.mix(palette.card, palette.accent, .25f));
             float progress = s.duration > 0 ? Math.max(0, Math.min(1, s.position / (float) s.duration)) : 0;
             if (progress > 0) box(c, 14, 190, 14 + progress * 212, 195, palette.accent);
             text(c, MediaActivity.format(s.position) + " / " + MediaActivity.format(s.duration),
-                14, 211, 12, Color.WHITE, 212);
+                14, 211, 12, palette.foreground(), 212);
         }
-        text(c, "VOL " + s.volume + (s.radio ? "%" : " / " + s.volumeMax), 14, 232, 11, Color.WHITE, 105);
+        text(c, "VOL " + s.volume + (s.radio ? "%" : " / " + s.volumeMax), 14, 232, 11, palette.foreground(), 105);
         for (int i = 0; i < 10; i++) {
             box(c, 130 + i * 10, 224, 137 + i * 10, 231,
                 (i + 1) * s.volumeMax <= s.volume * 10 ? palette.accent : palette.selection);
@@ -125,10 +125,10 @@ final class MediaPanel {
         drawControls(c, palette, s);
         if (!s.internet && !s.bodyOnly) {
             box(c, 0, 280, 240, 302, palette.bar);
-            text(c, L.t("Opțiuni"), 7, 295, 11, Color.WHITE, 62);
+            text(c, L.t("Opțiuni"), 7, 295, 11, palette.foreground(), 62);
             paint.setTextSize(11);
             String back = KeypadText.fit(paint, L.t("Înapoi"), 47);
-            text(c, back, 233 - paint.measureText(back), 295, 11, Color.WHITE, 47);
+            text(c, back, 233 - paint.measureText(back), 295, 11, palette.foreground(), 47);
         }
         c.restore();
     }
@@ -149,7 +149,7 @@ final class MediaPanel {
     private void control(Canvas c, Appearance.Palette palette, String label, int left, int width,
                          boolean primary, int size) {
         box(c, left, 242, left + width, 271, primary ? palette.selection : palette.card);
-        text(c, label, left + 5, 261, size, primary ? palette.ink : Color.WHITE, width - 10);
+        text(c, label, left + 5, 261, size, primary ? palette.ink : palette.foreground(), width - 10);
     }
 
     private void drawArtwork(Canvas c, Appearance.Palette palette, State s) {

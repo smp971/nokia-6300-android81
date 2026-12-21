@@ -18,9 +18,9 @@ final class CanvasChrome {
             paint.setStyle(Paint.Style.FILL);paint.setShader(null);paint.setColor(palette.bar);
             canvas.drawRect(0,274,240,302,paint);paint.setColor(palette.divider());canvas.drawRect(0,274,240,275,paint);
         }
-        labels.draw(canvas,left,7,293,12,android.graphics.Color.WHITE,Paint.Align.LEFT,72);
+        labels.draw(canvas,left,7,293,12,palette.foreground(),Paint.Align.LEFT,72);
         labels.draw(canvas,center,120,293,12,palette.accent,Paint.Align.CENTER,76);
-        labels.draw(canvas,right,233,293,12,android.graphics.Color.WHITE,Paint.Align.RIGHT,72);
+        labels.draw(canvas,right,233,293,12,palette.foreground(),Paint.Align.RIGHT,72);
     }
     void tabs(Canvas canvas,Appearance.Palette palette,String[] tabs,int selected){
         for(int i=0;i<tabs.length;i++){

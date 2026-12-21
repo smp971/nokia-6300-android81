@@ -97,7 +97,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         setIntent(HomeAccess.sanitize(getIntent()));
         if(ShellHealth.start(this))return;
-        getWindow().setStatusBarColor(Color.rgb(26, 14, 58));
+        SystemChrome.apply(this,HomeStyle.palette(this,Appearance.palette(this)));
         screen = new Screen();
         screen.loadMenuFocus();
         if (state != null) {

@@ -148,7 +148,7 @@ public final class GalleryActivity extends LeoActivity {
         protected void onDraw(Canvas canvas){
             canvas.drawColor(palette.background);
             if(viewer){
-                if(photo==null){labels.draw(canvas,L.t(loadingPhoto?"Se încarcă…":"Imagine indisponibilă"),getWidth()/2f,getHeight()/2f,17,Color.WHITE,Paint.Align.CENTER,getWidth()-dp(20));return;}
+                if(photo==null){labels.draw(canvas,L.t(loadingPhoto?"Se încarcă…":"Imagine indisponibilă"),getWidth()/2f,getHeight()/2f,17,palette.foreground(),Paint.Align.CENTER,getWidth()-dp(20));return;}
                 float pw=rotation%180==0?photo.getWidth():photo.getHeight(),ph=rotation%180==0?photo.getHeight():photo.getWidth();
                 float scale=Math.min(getWidth()/pw,getHeight()/ph)*zoom,w=photo.getWidth()*scale,h=photo.getHeight()*scale;
                 canvas.save();canvas.translate(getWidth()/2f+panX,getHeight()/2f+panY);canvas.rotate(rotation);
@@ -156,7 +156,7 @@ public final class GalleryActivity extends LeoActivity {
                 paint.setColor(0xcc101020);canvas.drawRoundRect(getWidth()-dp(45),getHeight()-dp(25),getWidth()-dp(5),getHeight()-dp(5),dp(5),dp(5),paint);
                 labels.draw(canvas,zoom+"×",getWidth()-dp(25),getHeight()-dp(11),13,Color.WHITE,Paint.Align.CENTER,dp(34));return;
             }
-            if(images.isEmpty()){labels.draw(canvas,L.t("Nicio imagine"),getWidth()/2f,getHeight()/2f,19,Color.WHITE,Paint.Align.CENTER,getWidth()-dp(20));return;}
+            if(images.isEmpty()){labels.draw(canvas,L.t("Nicio imagine"),getWidth()/2f,getHeight()/2f,19,palette.foreground(),Paint.Align.CENTER,getWidth()-dp(20));return;}
             Set<String> favoriteIds=favorites();float cellWidth=getWidth()/2f,cellHeight=getHeight()/2f;
             for(int i=selected/PAGE_SIZE*PAGE_SIZE;i<Math.min(images.size(),selected/PAGE_SIZE*PAGE_SIZE+PAGE_SIZE);i++){
                 int cell=i%PAGE_SIZE;float x=dp(4)+cell%2*cellWidth,y=dp(3)+cell/2*cellHeight;
@@ -169,7 +169,7 @@ public final class GalleryActivity extends LeoActivity {
                     float w=bitmap.getWidth()*scale,h=bitmap.getHeight()*scale;
                     canvas.drawBitmap(bitmap,null,new RectF(x+width/2-w/2,y+imageHeight/2-h/2,x+width/2+w/2,y+imageHeight/2+h/2),paint);canvas.restore();
                 }
-                int ink=i==selected?palette.ink:Color.WHITE;String[] lines=labels.lines(names.get(i),14,width-dp(10));
+                int ink=i==selected?palette.ink:palette.foreground();String[] lines=labels.lines(names.get(i),14,width-dp(10));
                 labels.draw(canvas,lines[0],x+dp(5),y+imageHeight+dp(15),14,ink,Paint.Align.LEFT,width-dp(10));
                 labels.draw(canvas,lines[1],x+dp(5),y+imageHeight+dp(31),14,ink,Paint.Align.LEFT,width-dp(10));
                 if(marked.contains(images.get(i).toString())||favoriteIds.contains(images.get(i).toString()))labels.draw(canvas,(marked.contains(images.get(i).toString())?"✓ ":"")+(favoriteIds.contains(images.get(i).toString())?"★":""),x+dp(5),y+dp(17),14,Color.WHITE,Paint.Align.LEFT,width-dp(10));

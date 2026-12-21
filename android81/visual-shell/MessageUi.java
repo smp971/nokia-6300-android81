@@ -50,7 +50,7 @@ final class MessageUi {
         }
         @Override public void setSelected(boolean selected){super.setSelected(selected);if(title!=null)paint();}
         private void paint(){
-            boolean selected=isSelected();int primary=selected?owner.palette.ink:Color.WHITE;
+            boolean selected=isSelected();int primary=selected?owner.palette.ink:owner.palette.foreground();
             int secondary=selected?Appearance.mix(owner.palette.ink,owner.palette.selection,.22f):owner.palette.secondary();
             setBackground(card(owner,selected));title.setTextColor(primary);snippet.setTextColor(primary);date.setTextColor(secondary);meta.setTextColor(unread&&!selected?owner.palette.accent:secondary);
         }

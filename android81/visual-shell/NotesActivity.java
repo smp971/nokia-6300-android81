@@ -3,7 +3,6 @@ import ro.leo.i18n.L;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.text.Editable;
@@ -47,7 +46,7 @@ public final class NotesActivity extends LeoActivity {
     private final Runnable draft=new Runnable() { public void run() { saveDraft(); } };
     public void onCreate(Bundle state) {
         super.onCreate(state);palette=Appearance.palette(this);
-        getWindow().setStatusBarColor(palette.bar);
+        SystemChrome.apply(this,palette);
         store=new AtomicFile(new File(getFilesDir(),"notes.json"));
         if(store.getBaseFile().exists() || new File(store.getBaseFile()+".bak").exists()) {
             try {
@@ -67,7 +66,7 @@ public final class NotesActivity extends LeoActivity {
     private int height(int dp) { return (int)(dp*getResources().getDisplayMetrics().density+.5f); }
     private TextView label(String value,int size) {
         TextView text=new TextView(this); text.setText(value); text.setTextSize(size*Appearance.textScale(this));
-        text.setTextColor(Color.WHITE); text.setGravity(Gravity.CENTER_VERTICAL); return text;
+        text.setTextColor(palette.foreground()); text.setGravity(Gravity.CENTER_VERTICAL); return text;
     }
     private LinearLayout base() {
         begin(editing?L.t("Notiță"):L.t("Notițe"));
@@ -125,7 +124,7 @@ public final class NotesActivity extends LeoActivity {
         if(readFailed) return;
         editing=true; editingId=id;
         LinearLayout root=base(); form=true; editor=new EditText(this);
-        editor.setTextColor(Color.WHITE); editor.setHintTextColor(palette.secondary()); editor.setTextSize(19*Appearance.textScale(this));
+        editor.setTextColor(palette.foreground()); editor.setHintTextColor(palette.secondary()); editor.setTextSize(19*Appearance.textScale(this));
         editor.setBackground(Appearance.fieldSurface(palette,height(8))); editor.setGravity(Gravity.TOP|Gravity.LEFT);
         editor.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         editor.setFilters(new InputFilter[]{new InputFilter.LengthFilter(8192)});
@@ -194,7 +193,7 @@ public final class NotesActivity extends LeoActivity {
             }
         }).show();
     }
-    private void search(){final EditText input=new EditText(this);input.setTextColor(Color.WHITE);input.setText(query);input.setSingleLine(true);input.setHint(L.t("Text sau cifre T9"));final android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle(L.t("Caută notițe")).setView(input).setPositiveButton(L.t("Caută"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){query=input.getText().toString().trim();selected=0;showList();}}).setNegativeButton(L.t("Înapoi"),null).create();dialog.setOnKeyListener(new android.content.DialogInterface.OnKeyListener(){public boolean onKey(android.content.DialogInterface d,int key,KeyEvent e){if(key==KeyEvent.KEYCODE_MENU){if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0){query=input.getText().toString().trim();selected=0;dialog.dismiss();showList();}return true;}return false;}});dialog.show();dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(palette.background));UiChrome.controls(dialog.getWindow().getDecorView(),palette,height(8));input.requestFocus();((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(input,InputMethodManager.SHOW_IMPLICIT);}
+    private void search(){final EditText input=new EditText(this);input.setTextColor(palette.foreground());input.setText(query);input.setSingleLine(true);input.setHint(L.t("Text sau cifre T9"));final android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this,palette.androidLight()?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert).setTitle(L.t("Caută notițe")).setView(input).setPositiveButton(L.t("Caută"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){query=input.getText().toString().trim();selected=0;showList();}}).setNegativeButton(L.t("Înapoi"),null).create();dialog.setOnKeyListener(new android.content.DialogInterface.OnKeyListener(){public boolean onKey(android.content.DialogInterface d,int key,KeyEvent e){if(key==KeyEvent.KEYCODE_MENU){if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0){query=input.getText().toString().trim();selected=0;dialog.dismiss();showList();}return true;}return false;}});dialog.show();dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(palette.background));UiChrome.controls(dialog.getWindow().getDecorView(),palette,height(8));input.requestFocus();((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(input,InputMethodManager.SHOW_IMPLICIT);}
     private void exportNote(Note n){try{File dir=new File(SaveLocations.selected(this),"Notes");if(!dir.isDirectory()&&!dir.mkdirs())throw new java.io.IOException();File f=new File(dir,"nota-"+System.currentTimeMillis()+"-"+UUID.randomUUID().toString().substring(0,8)+".txt");BackupEngine.write(f,n.body.getBytes(StandardCharsets.UTF_8));toast(L.t("Exportată în ")+(SaveLocations.key(this).equals("leo")?L.t("Documente"):L.t("Card SD / Exports"))+" / Notes");}catch(Exception e){toast(L.t("Exportul a eșuat"));}}
     static String checklist(String body){StringBuilder out=new StringBuilder();for(String line:body.split("\n",-1)){if(out.length()>0)out.append('\n');out.append(line.startsWith("[ ] ")||line.startsWith("[x] ")?line:"[ ] "+line);}return out.toString();}
     static String toggleLine(String body,int cursor){int start=body.lastIndexOf('\n',Math.max(-1,cursor-1))+1;String tail=body.substring(start);if(tail.startsWith("[ ] "))tail="[x] "+tail.substring(4);else if(tail.startsWith("[x] "))tail="[ ] "+tail.substring(4);else tail="[ ] "+tail;return body.substring(0,start)+tail;}

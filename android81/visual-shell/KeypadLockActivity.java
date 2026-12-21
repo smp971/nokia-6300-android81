@@ -152,8 +152,8 @@ public final class KeypadLockActivity extends LeoActivity {
                 }
             }
             String[] unread=HomeContext.unreadLabel(UnreadState.sms,UnreadState.calls).split(" · ",2);
-            if(!unread[0].isEmpty())art.text(canvas,unread[0],12,unread.length>1?231:240,12,Color.WHITE,Paint.Align.LEFT,216);
-            if(unread.length>1)art.text(canvas,unread[1],12,247,12,Color.WHITE,Paint.Align.LEFT,216);
+            if(!unread[0].isEmpty())art.text(canvas,unread[0],12,unread.length>1?231:240,12,palette.foreground(),Paint.Align.LEFT,216);
+            if(unread.length>1)art.text(canvas,unread[1],12,247,12,palette.foreground(),Paint.Align.LEFT,216);
             drawMediaOrNotification(canvas);
             art.unlock(canvas, palette, armed > 0);
             canvas.restore();
@@ -168,7 +168,7 @@ public final class KeypadLockActivity extends LeoActivity {
 
             art.panel(canvas, palette.card, 12, 251, 228, 287, 8);
             if (!showMedia) {
-                art.text(canvas, preview[0], 20, 267, 11, Color.WHITE, Paint.Align.LEFT, 200);
+                art.text(canvas, preview[0], 20, 267, 11, palette.foreground(), Paint.Align.LEFT, 200);
                 art.text(canvas, preview[1], 20, 283, 10, palette.accent, Paint.Align.LEFT, 200);
                 return;
             }
@@ -187,7 +187,7 @@ public final class KeypadLockActivity extends LeoActivity {
                 ? String.format(Locale.ROOT, "%.1f MHz", FmService.frequency / 1000f) : FmService.stationName)
                 : PlaybackService.title;
             String action = fm ? "stop" : L.t(music.playing() ? "pauză" : "redă");
-            art.text(canvas, title, 54, 267, 11, Color.WHITE, Paint.Align.LEFT, 166);
+            art.text(canvas, title, 54, 267, 11, palette.foreground(), Paint.Align.LEFT, 166);
             art.text(canvas, "4 ◀   5 " + action + "   6 ▶", 54, 281, 10,
                 palette.accent, Paint.Align.LEFT, 166);
         }

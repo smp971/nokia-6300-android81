@@ -35,7 +35,7 @@ public final class AlarmsActivity extends LeoActivity {
         final EditText hour=field(fields,L.t("Ora (0–23)"),""+(existing==null?now.get(Calendar.HOUR_OF_DAY):existing.optInt("hour")),InputType.TYPE_CLASS_NUMBER);
         final EditText minute=field(fields,L.t("Minute (0–59)"),""+(existing==null?now.get(Calendar.MINUTE):existing.optInt("minute")),InputType.TYPE_CLASS_NUMBER);
         final EditText label=field(fields,L.t("Nume"),existing==null?L.t("Alarmă"):existing.optString("label"),InputType.TYPE_CLASS_TEXT);
-        final CheckBox[] days=new CheckBox[7];String[] names={L.t("Luni"),L.t("Marți"),L.t("Miercuri"),L.t("Joi"),L.t("Vineri"),L.t("Sâmbătă"),L.t("Duminică")};fields.addView(text(L.t("Zile · fără selecție: o singură dată"),14));for(int n=0;n<7;n++){days[n]=new CheckBox(this);days[n].setText(names[n]);days[n].setTextColor(android.graphics.Color.WHITE);days[n].setChecked(existing!=null&&(AlarmScheduler.days(existing)&(1<<n))!=0);fields.addView(days[n]);}
+        final CheckBox[] days=new CheckBox[7];String[] names={L.t("Luni"),L.t("Marți"),L.t("Miercuri"),L.t("Joi"),L.t("Vineri"),L.t("Sâmbătă"),L.t("Duminică")};fields.addView(text(L.t("Zile · fără selecție: o singură dată"),14));for(int n=0;n<7;n++){days[n]=new CheckBox(this);days[n].setText(names[n]);days[n].setTextColor(palette.foreground());days[n].setChecked(existing!=null&&(AlarmScheduler.days(existing)&(1<<n))!=0);fields.addView(days[n]);}
         hour.setNextFocusDownId(minute.getId()); minute.setNextFocusUpId(hour.getId()); minute.setNextFocusDownId(label.getId()); label.setNextFocusUpId(minute.getId());
         left=new Runnable() { public void run() {
             try {

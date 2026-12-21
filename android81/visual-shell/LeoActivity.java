@@ -2,7 +2,6 @@ package ro.leo.visual;
 import ro.leo.i18n.L;
 
 import android.app.Activity;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -39,7 +38,9 @@ abstract class LeoActivity extends Activity implements UiMemory.Client {
         RowAppearance(int index,Appearance.Palette palette,float scale){this.index=index;this.palette=palette;this.scale=scale;}
     }
     protected void onCreate(Bundle state) {
-        super.onCreate(state); palette=Appearance.palette(this);SystemChrome.apply(this,palette);
+        palette=Appearance.palette(this);
+        if(palette.androidLight())setTheme(android.R.style.Theme_Material_Light_NoActionBar);
+        super.onCreate(state);SystemChrome.apply(this,palette);
         textScale=Appearance.textScale(this);UiMemory.register(this);
         getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     }
@@ -51,11 +52,12 @@ abstract class LeoActivity extends Activity implements UiMemory.Client {
         getSharedPreferences("accessibility",MODE_MULTI_PROCESS);
         Appearance.Palette previous=palette;
         palette=Appearance.palette(this);
+        updatePlatformTheme(previous);
         SystemChrome.apply(this,palette);
         float nextScale=Appearance.textScale(this);
         boolean scaleChanged=textScale!=nextScale;textScale=nextScale;
         if(!Appearance.samePalette(previous,palette)||scaleChanged){
-            refreshAppearance();
+            refreshAppearance(previous);
             if(root!=null)UiTypography.refresh(root,textScale);
             onAppearanceChanged();
             getWindow().getDecorView().invalidate();
@@ -65,10 +67,15 @@ abstract class LeoActivity extends Activity implements UiMemory.Client {
         refreshRows();
     }
     void onAppearanceChanged(){}
-    private void refreshAppearance(){
+    private void updatePlatformTheme(Appearance.Palette previous){
+        if(previous.androidLight()!=palette.androidLight())setTheme(palette.androidLight()?
+            android.R.style.Theme_Material_Light_NoActionBar:android.R.style.Theme_Material_NoActionBar);
+    }
+    private void refreshAppearance(Appearance.Palette previous){
         if(root==null)return;
         root.setBackgroundColor(palette.background);
-        if(heading!=null)heading.setBackground(UiChrome.panel(palette,getResources().getDisplayMetrics().density,false));
+        if(previous.androidStyle()||palette.androidStyle())UiChrome.refreshLabelColors(root,previous,palette);
+        if(heading!=null)styleHeading();
         UiChrome.controls(root,palette,dp(8));
         if(softkeyBar!=null)styleSoftkeys();
         for(LinearLayout tabs:tabBars){
@@ -90,12 +97,13 @@ abstract class LeoActivity extends Activity implements UiMemory.Client {
         softkeyBar.setBackground(UiChrome.panel(palette,getResources().getDisplayMetrics().density,true));
         for(int i=0;i<softkeyBar.getChildCount();i++){
             TextView label=(TextView)softkeyBar.getChildAt(i);
+            label.setTextColor(palette.foreground());
             label.setBackground(palette.slate()?UiChrome.slateSoftkey(palette,i,dp(1)):null);
         }
         TextView center=(TextView)softkeyBar.getChildAt(1);
         boolean highlight=!palette.sxmo()&&!palette.classic();
-        center.setTextColor(highlight?palette.accent:Color.WHITE);
-        if(!palette.slate())
+        center.setTextColor(highlight?palette.accent:palette.foreground());
+        if(!palette.slate()&&!palette.androidStyle())
             center.setBackground(highlight?Appearance.surface(Appearance.mix(palette.bar,palette.accent,.12f),dp(5)):null);
     }
     String helpControls(){if(softkeyBar==null)return "";StringBuilder out=new StringBuilder();for(int n=0;n<softkeyBar.getChildCount();n++){String value=((TextView)softkeyBar.getChildAt(n)).getText().toString();if(!value.isEmpty())out.append(n==0?L.t("Stânga · "):n==1?"OK · ":L.t("Dreapta · ")).append(value).append("\n");}return out.toString().trim();}
@@ -106,7 +114,7 @@ abstract class LeoActivity extends Activity implements UiMemory.Client {
     int dp(int value) { return Math.round(value*getResources().getDisplayMetrics().density); }
     TextView text(String value,int size) {
         TextView view=new TextView(this); view.setText(value);UiTypography.text(view,size);
-        view.setTextColor(Color.WHITE); view.setPadding(dp(8),dp(4),dp(8),dp(4)); return view;
+        view.setTextColor(palette.foreground()); view.setPadding(dp(8),dp(4),dp(8),dp(4)); return view;
     }
     private void rememberList(){listMemory.remember(listBookmarkTitle,listMemoryKeys,activeList);}
     TextView subtitle(String value){TextView view=text(value,15);view.setTextColor(palette.secondary());view.setMaxLines(2);view.setEllipsize(TextUtils.TruncateAt.END);root.addView(view,2,new LinearLayout.LayoutParams(-1,-2));return view;}
@@ -124,15 +132,25 @@ abstract class LeoActivity extends Activity implements UiMemory.Client {
         form=false; left=null; back=null; softkeyBar=null;
         activeList=null;listTitle=null;listBookmarkTitle=null;listRows=null;listMemoryKeys=null;listAdapter=null;listPosition=null;
         tabBars.clear();
-        palette=Appearance.palette(this);SystemChrome.apply(this,palette);
+        Appearance.Palette previous=palette;
+        palette=Appearance.palette(this);updatePlatformTheme(previous);SystemChrome.apply(this,palette);
         root=new LinearLayout(this); root.setOrientation(1); root.setBackgroundColor(palette.background);
-        heading=text(title,22); heading.setTypeface(UiChrome.TITLE);heading.setGravity(Gravity.CENTER_VERTICAL);heading.setMaxLines(2);heading.setEllipsize(TextUtils.TruncateAt.END);
-        heading.setCompoundDrawables(new AppBadge(title,dp(25)),null,null,null);heading.setCompoundDrawablePadding(dp(8));
-        heading.setBackground(UiChrome.panel(palette,getResources().getDisplayMetrics().density,false));
-        if(palette.sxmo()){heading.setTypeface(android.graphics.Typeface.DEFAULT);heading.setCompoundDrawables(null,null,null,null);}else if(palette.classic()||palette.material()){heading.setPadding(dp(6),0,dp(6),0);heading.setCompoundDrawables(new AppBadge(title,dp(22)),null,null,null);}
-        heading.setMinHeight(dp(palette.sxmo()?26:palette.classic()?30:palette.material()?34:UiChrome.HEADER_DP));
+        heading=text(title,22);heading.setGravity(Gravity.CENTER_VERTICAL);heading.setMaxLines(2);heading.setEllipsize(TextUtils.TruncateAt.END);
+        styleHeading();
         root.addView(heading,new LinearLayout.LayoutParams(-1,-2));
         View accent=new View(this);accent.setBackgroundColor(palette.background);root.addView(accent,new LinearLayout.LayoutParams(-1,dp(1)));
+    }
+    private void styleHeading(){
+        boolean compact=palette.classic()||palette.material();
+        boolean plain=palette.sxmo()||palette.androidStyle();
+        int side=palette.androidStyle()?12:compact?6:8,vertical=compact?0:4;
+        heading.setTextColor(palette.foreground());
+        heading.setTypeface(palette.sxmo()?android.graphics.Typeface.DEFAULT:UiChrome.TITLE);
+        heading.setPadding(dp(side),dp(vertical),dp(side),dp(vertical));
+        heading.setCompoundDrawablePadding(dp(8));
+        heading.setCompoundDrawables(plain?null:new AppBadge(heading.getText().toString(),dp(compact?22:25)),null,listPosition,null);
+        heading.setBackground(UiChrome.panel(palette,getResources().getDisplayMetrics().density,false));
+        heading.setMinHeight(dp(palette.sxmo()?26:palette.classic()?30:palette.material()?34:UiChrome.HEADER_DP));
     }
     void footer(String a,String b,String c) {
         // Updating labels must not detach the content (especially a camera SurfaceView).
@@ -250,7 +268,7 @@ abstract class LeoActivity extends Activity implements UiMemory.Client {
     }
     EditText field(LinearLayout fields,String label,String value,int type) {
         fields.addView(text(label,15)); EditText edit=new EditText(this); edit.setId(View.generateViewId());
-        UiTypography.text(edit,19); edit.setTextColor(Color.WHITE); edit.setHintTextColor(palette.secondary());
+        UiTypography.text(edit,19); edit.setTextColor(palette.foreground()); edit.setHintTextColor(palette.secondary());
         edit.setBackground(Appearance.fieldSurface(palette,dp(7)));edit.setPadding(dp(10),dp(8),dp(10),dp(8)); edit.setInputType(type); edit.setText(value);
         if((type&InputType.TYPE_TEXT_FLAG_MULTI_LINE)==0) edit.setSingleLine(true);
         // setSingleLine replaces the transformation; restore masking for password fields.
