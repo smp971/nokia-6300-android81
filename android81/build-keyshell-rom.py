@@ -116,9 +116,9 @@ def build(args):
                     raise ValueError("Expected the Android chooser resource overlay")
                 install_apk("ro.leo.keypad.chooser", "/vendor/overlay/KeyShellChooser/KeyShellChooser.apk",
                             args.chooser, PLATFORM_SHA256, new_dir=True)
-                setup = work / "leo-first-setup.sh"
-                setup.write_bytes((ROOT / setup.name).read_bytes().replace(b"\r\n", b"\n"))
-                overlays.append(write("/etc/leo-first-setup.sh", setup))
+            setup = work / "leo-first-setup.sh"
+            setup.write_bytes((ROOT / setup.name).read_bytes().replace(b"\r\n", b"\n"))
+            overlays.append(write("/etc/leo-first-setup.sh", setup))
             if args.wake_helper:
                 overlays.append(write("/bin/leo-keylight", args.wake_helper, mode=0o755))
             if args.vm_bms:
@@ -132,12 +132,14 @@ def build(args):
             members = dict(base["files"])
             readme = (
                 "KeyShell ROM, Android 8.1 · Nokia 6300 4G TA-1286 / device ID 695d\n\n"
-                "Copy this ZIP to LeoRecovery/packages/ on microSD. Open the matching\n"
+                "For a legacy pinned ZIP, copy it to LeoRecovery/packages/ on microSD. Open the matching\n"
                 "KeyShell Recovery and select Install > Install from SD > Android + KeyShell.\n"
+                "For a signed ZIP with Universal Recovery, select the ZIP directly from microSD.\n"
                 "Install to eMMC performs a clean installation and erases internal data.\n"
                 "Prepare on microSD creates a separate Android profile.\n"
                 "The internal install requires the original verified backup images on the card.\n"
                 "Empty Userdata comes from the approved clean ROM.\n"
+                "First boot sets Android's cached-process limit to 8.\n"
                 + ("Boot includes the verified keypad wake change.\n" if args.wake_boot
                    else "Boot comes from the approved clean ROM.\n")
                 + ("Includes the native chooser focus overlay.\n" if args.chooser else "")

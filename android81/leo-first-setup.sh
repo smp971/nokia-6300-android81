@@ -14,6 +14,21 @@ mv /data/system/leo-terminal-root.uid.new /data/system/leo-terminal-root.uid
 restorecon /data/system/leo-terminal-root.uid
 setprop ctl.start leo_terminal_root
 mkdir -p /data/system/leo-firstboot
+# Set the ROM's cache default once. Keep other ActivityManager settings and
+# allow later changes to the cache limit to survive reboots.
+if [ ! -f /data/system/leo-firstboot/process-cache-v1 ] &&
+        constants=$(cmd settings get global activity_manager_constants); then
+    case "$constants" in
+        null|'') constants= ;;
+        *) constants=$(printf '%s\n' ",$constants," |
+            sed 's/,[[:space:]]*max_cached_processes[[:space:]]*=[^,]*//g; s/^,*//; s/,*$//') ;;
+    esac
+    constants=${constants:+$constants,}max_cached_processes=8
+    if cmd settings put global activity_manager_constants "$constants" &&
+            [ "$(cmd settings get global activity_manager_constants)" = "$constants" ]; then
+        touch /data/system/leo-firstboot/process-cache-v1
+    fi
+fi
 # Enable the optional ROM overlays once. Earlier ROMs omit these packages.
 if [ ! -f /data/system/leo-firstboot/android-dark-v1 ] &&
         cmd overlay list --user 0 | grep -q 'ro.leo.systemdark.framework'; then

@@ -377,6 +377,16 @@ A standalone, keypad-operated recovery for the **Nokia 6300 4G TA-1286**.
 Use the D-pad and OK to install a system, prepare or boot a microSD profile,
 back up or restore partitions, and review recovery logs.
 
+### KeyShell Stability ROM
+
+The Android 8.1 Stability ROM includes Android · Light and Dark, software
+rendering for Pocket Board and the other KeyShell web apps, and a first-boot
+limit of 8 cached Android processes. Use KeyShell Recovery Universal v1.1 on
+the Nokia 6300 4G TA-1286 development unit `695d`. The signed ZIP supports
+a separate microSD profile or a clean eMMC install that erases internal data.
+[ROM and SHA-256 checksums](https://github.com/smp971/nokia-6300-android81/releases/tag/keyshell-rom-stability-v1.0) ·
+[Installation steps](android81/QUICK-INSTALL.md#keyshell-stability-rom)
+
 ### December 5 clean ROM
 
 The Android 8.1 ROM now includes the numbered KeyShell launcher and the

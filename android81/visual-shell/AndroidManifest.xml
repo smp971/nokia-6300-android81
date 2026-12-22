@@ -199,7 +199,7 @@
         <activity android:name=".RecoveryCenterActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".PremiumStudioActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".WebAppsActivity" android:exported="false" android:screenOrientation="portrait" />
-        <activity android:name=".WebRuntimeActivity" android:exported="false" android:screenOrientation="portrait" android:process=":webapps" />
+        <activity android:name=".WebRuntimeActivity" android:exported="false" android:screenOrientation="portrait" android:process=":webapps" android:hardwareAccelerated="false" />
         <activity android:name=".AutomationsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".CompanionActivity" android:exported="false" android:screenOrientation="portrait" />
         <service android:name=".AutomationService" android:exported="false" />
