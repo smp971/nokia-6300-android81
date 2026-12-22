@@ -74,6 +74,9 @@ fi
 cmd settings put global device_provisioned 1
 cmd settings put secure user_setup_complete 1
 cmd settings put secure show_ime_with_hard_keyboard 0
+if [ "$(cmd settings get system time_12_24)" = null ]; then
+    cmd settings put system time_12_24 24
+fi
 cmd settings put system screen_off_timeout 60000
 cmd settings put system end_button_behavior 1
 for key in window_animation_scale transition_animation_scale animator_duration_scale; do

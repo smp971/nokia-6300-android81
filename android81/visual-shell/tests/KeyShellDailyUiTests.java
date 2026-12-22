@@ -76,6 +76,12 @@ public final class KeyShellDailyUiTests extends Instrumentation {
         check(!release.accept(event(down,1,23,0,0)),"orphan release ignored");
         release.accept(event(down,0,23,0,0));check(release.accept(event(down,1,23,0,0)),"complete press accepts once");
         check(!release.accept(event(down,1,23,0,0)),"duplicate release ignored");
+        release.accept(event(down,0,23,0,0));
+        check(!release.accept(event(down,1,23,0,0)),"replayed down/up pair cannot act twice");
+        release.accept(event(down+1,0,23,0,0));
+        check(!release.accept(new KeyEvent(down+1,down+2,KeyEvent.ACTION_UP,23,0,0,25,352)),
+                "different input device and scan cannot complete a press");
+        check(release.accept(event(down+1,1,23,0,0)),"distinct quick press is accepted");
     }
 
     private void awaitDirectory(final File directory){await("directory loaded",new Condition(){public boolean ready(){return directory.equals(field(page,"current"))&&field(page,"listing")==page.root&&list()!=null;}});}

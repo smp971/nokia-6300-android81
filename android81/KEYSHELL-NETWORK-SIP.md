@@ -235,9 +235,10 @@ with no repeat events or unmatched transitions. The shortest same-key release
 gap was about 70 ms, so an arbitrary broad delay would also discard real input.
 No general debounce change or confirmed fix is claimed.
 
-For the next reproduction, the optional trace records only arrows, Back and
-Call at accessibility, Home, dialer, base activity and dialog entry. It records
-timing, action, repeat, scan and input-device IDs, never digits/text. Enable the
+For the next reproduction, the optional trace records arrows, OK, Enter, Back,
+Call and the two headset button codes that can map to OK. It records timing,
+action, repeat, scan, flags and input-device IDs at accessibility, Home, dialer,
+base activity and dialog entry. Enable the
 nonpersistent `sys.leo.keytrace.until` property with a future BOOTTIME deadline
 of at most 20 minutes. Logging is capped at 400 route events and stops at that
 deadline; it has no idle timer or wake lock. Pair it with the native observer's

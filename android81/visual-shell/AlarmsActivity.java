@@ -15,7 +15,7 @@ public final class AlarmsActivity extends LeoActivity {
         catch(RuntimeException corrupt) { notice(L.t("Alarmele nu pot fi citite; datele sunt păstrate")); finish(); return; }
         ArrayList<String> labels=new ArrayList<String>();
         for(int i=0;i<values.length();i++) {
-            JSONObject a=values.optJSONObject(i); labels.add(String.format(Locale.ROOT,"%02d:%02d · %s",a.optInt("hour"),a.optInt("minute"),a.optBoolean("enabled")?L.t("Pornită"):L.t("Oprită"))+"\n"+a.optString("label")+" · "+AlarmScheduler.daysLabel(a));
+            JSONObject a=values.optJSONObject(i); labels.add(TimeDisplay.at(this,a.optInt("hour"),a.optInt("minute"))+" · "+(a.optBoolean("enabled")?L.t("Pornită"):L.t("Oprită"))+"\n"+a.optString("label")+" · "+AlarmScheduler.daysLabel(a));
         }
         list(L.t("Alarme"),labels,0,new Choice() { public void pick(int i) {
             final JSONObject alarm=values.optJSONObject(i);

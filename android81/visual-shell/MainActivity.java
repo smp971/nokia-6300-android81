@@ -27,6 +27,7 @@ public final class MainActivity extends Activity {
     private static final int RIGHT_SOFTKEY_SCAN = 158;
     private Screen screen;
     private final NavigationPace navigationPace=new NavigationPace();
+    private final KeyRelease launcherConfirm = new KeyRelease();
     private boolean offeredSetup;private boolean homeVisible;private int favoriteGeneration;private final java.util.concurrent.ExecutorService favoriteWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
     private final android.content.BroadcastReceiver badges=new android.content.BroadcastReceiver(){
         public void onReceive(android.content.Context c,Intent i) {
@@ -136,6 +137,7 @@ public final class MainActivity extends Activity {
         clock.start();
     }
     protected void onPause() {homeVisible=false;favoriteGeneration++;
+        launcherConfirm.reset();
         clock.stop();handler.removeCallbacks(refresh);homeKeys.cancel();unregisterReceiver(badges);
         handler.removeCallbacks(appearanceRefresh);
         for(String name:new String[]{"appearance","weather","alarms","accessibility",LauncherFolders.PREFERENCES})getSharedPreferences(name,0).unregisterOnSharedPreferenceChangeListener(homeChanged);
@@ -178,6 +180,7 @@ public final class MainActivity extends Activity {
         super.onSaveInstanceState(state);
     }
     protected void onNewIntent(Intent intent) {
+        launcherConfirm.reset();
         super.onNewIntent(intent); intent=HomeAccess.sanitize(intent); setIntent(intent);
         if(intent.getBooleanExtra("open_menu",false)){intent.removeExtra("open_menu");if(screen.editing){screen.leaveEditor();return;}screen.grid=true;screen.shortcut=-1;screen.message="";screen.invalidate();return;}
         if(intent.getBooleanExtra("edit_home",false)){intent.removeExtra("edit_home");screen.startEditor();return;}
@@ -199,7 +202,15 @@ public final class MainActivity extends Activity {
         }
     }
     public boolean dispatchKeyEvent(KeyEvent event){KeyDiagnostics.record("home",event);long start=android.os.SystemClock.elapsedRealtimeNanos();try{if(LeoActivity.isJackNavigationNoise(event)||navigationPace.consume(this,event))return true;return super.dispatchKeyEvent(event);}finally{if(event.getAction()==KeyEvent.ACTION_DOWN)UiMetrics.key(android.os.SystemClock.elapsedRealtimeNanos()-start);}}
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (!hasFocus) launcherConfirm.reset();
+    }
     @Override public boolean onKeyUp(int key,KeyEvent event){
+        if (confirmationKey(key)) {
+            if (launcherConfirm.accept(event) && !screen.editing) screen.key(key, 0);
+            return true;
+        }
         if(!screen.editing&&screen.grid&&launcherDigit(key)){
             if(event.isTracking()&&!event.isCanceled())screen.selectDigit(key-KeyEvent.KEYCODE_1);
             return true;
@@ -208,7 +219,13 @@ public final class MainActivity extends Activity {
         return super.onKeyUp(key,event);
     }
     public boolean onKeyDown(int key,KeyEvent event){
+        if (!confirmationKey(key)) launcherConfirm.reset();
         if(screen.editing)return screen.editorKey(key,event.getRepeatCount());
+        if (confirmationKey(key)) {
+            homeKeys.cancel();
+            launcherConfirm.accept(event);
+            return true;
+        }
         if(!screen.grid&&HomeKeyPress.handles(key)){homeKeys.down(event);return true;}
         homeKeys.cancel();
         if(screen.grid&&launcherDigit(key)){
@@ -223,6 +240,9 @@ public final class MainActivity extends Activity {
             ? KeyEvent.KEYCODE_SOFT_RIGHT : key;
         if (screen.key(dashboardKey, event.getRepeatCount())) return true;
         return super.onKeyDown(key, event);
+    }
+    private static boolean confirmationKey(int key) {
+        return key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER;
     }
     private static boolean launcherDigit(int key){
         return key>=KeyEvent.KEYCODE_1&&key<=KeyEvent.KEYCODE_9;
@@ -495,7 +515,6 @@ public final class MainActivity extends Activity {
         float textScale=1f;
         Appearance.Palette palette=Appearance.palette(MainActivity.this);
         boolean compactClock,showSims=true,showUnread=true;
-        final SimpleDateFormat timeFormat=new SimpleDateFormat("HH:mm",Locale.getDefault());
         final SimpleDateFormat dateFormat=new SimpleDateFormat("EEEE, d MMMM",L.locale());
         String time = "", date = "", message = "", networkBanner=L.t("REȚEA · ÎN AȘTEPTARE");
         final String[] simLabels = {L.t("se verifică"), L.t("se verifică")};
@@ -512,9 +531,9 @@ public final class MainActivity extends Activity {
             int previousSlots=simSlots;
             boolean previousFirstService=inService[0],previousSecondService=inService[1];
             boolean badgesChanged=false;boolean[] oldVolte=simVolte.clone(),oldInternet=simInternet.clone();
-            java.util.TimeZone zone=java.util.TimeZone.getDefault();timeFormat.setTimeZone(zone);dateFormat.setTimeZone(zone);
+            dateFormat.setTimeZone(java.util.TimeZone.getDefault());
             Date now = new Date();
-            time = timeFormat.format(now);
+            time = TimeDisplay.format(MainActivity.this,"HH:mm",now.getTime());
             date = dateFormat.format(now);
             updateSims();
             for(int slot=0;slot<2;slot++)badgesChanged|=oldVolte[slot]!=simVolte[slot]||oldInternet[slot]!=simInternet[slot];

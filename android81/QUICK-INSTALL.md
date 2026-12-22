@@ -18,17 +18,22 @@ use their documented archive-specific Recovery. [Build and sign independent rele
 
 ## KeyShell Stability ROM
 
-Verify `keyshell-rom-android81-ta1286-stability-v1.0.zip` against the release's
+Verify `keyshell-rom-android81-ta1286-stability-v1.1.zip` against the release's
 `SHA256SUMS.txt`. On the TA-1286 development unit `695d`, use **Install →
 Install from SD** in KeyShell Recovery Universal v1.1 and select the signed
 ZIP. **Prepare microSD** creates a separate profile. **Install to eMMC**
 requires the original backups and erases internal data.
 
+The dashboard centers the clock and date. The launcher opens an item on a
+complete OK press and ignores a replay of the same press. First boot defaults
+to 24-hour time. **Settings → Date & time → Time format** lets you change it
+for KeyShell and Android.
+
 The ROM includes the Android · Light and Dark theme packs and the software
 WebView rendering fix for Pocket Board. First boot sets Android's
 `max_cached_processes` to 8, preserves the other ActivityManager settings,
 and leaves later edits to the cache limit in place on subsequent boots.
-[ROM and checksums](https://github.com/smp971/nokia-6300-android81/releases/tag/keyshell-rom-stability-v1.0) ·
+[ROM and checksums](https://github.com/smp971/nokia-6300-android81/releases/tag/keyshell-rom-stability-v1.1) ·
 [KeyShell Recovery Universal v1.1](https://github.com/smp971/nokia-6300-android81/releases/tag/keyshell-recovery-universal-v1.1)
 
 ## ROM with the Nokia battery service

@@ -7,7 +7,6 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.text.InputType;
 import android.widget.*;
-import java.text.SimpleDateFormat;
 import java.util.*;
 
 public final class DateTimeSettingsActivity extends LeoActivity {
@@ -18,16 +17,24 @@ public final class DateTimeSettingsActivity extends LeoActivity {
     private boolean automatic(String key){return Settings.Global.getInt(getContentResolver(),key,0)!=0;}
     private void show() {
         if(!form && root!=null)for(int i=0;i<root.getChildCount();i++)if(root.getChildAt(i) instanceof ListView){int position=((ListView)root.getChildAt(i)).getSelectedItemPosition();if(position>=0)selected=position;}
-        final String stamp=new SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault()).format(new Date());
-        list(L.t("Dată și oră"),Arrays.asList(L.t("Data/ora · ")+stamp,L.t("Oră automată · ")+(automatic(Settings.Global.AUTO_TIME)?L.t("Da"):L.t("Nu")),L.t("Fus automat · ")+(automatic(Settings.Global.AUTO_TIME_ZONE)?L.t("Da"):L.t("Nu")),L.t("Fus · ")+TimeZone.getDefault().getID(),L.t("Format · ")+(android.text.format.DateFormat.is24HourFormat(this)?L.t("24 ore"):L.t("12 ore"))),selected,new Choice(){public void pick(int i){
+        final String stamp=TimeDisplay.format(this,"dd.MM.yyyy HH:mm",System.currentTimeMillis());
+        list(L.t("Dată și oră"),Arrays.asList(L.t("Data/ora · ")+stamp,L.t("Oră automată · ")+(automatic(Settings.Global.AUTO_TIME)?L.t("Da"):L.t("Nu")),L.t("Fus automat · ")+(automatic(Settings.Global.AUTO_TIME_ZONE)?L.t("Da"):L.t("Nu")),L.t("Fus · ")+TimeZone.getDefault().getID(),L.t("Format · ")+(TimeDisplay.is24Hour(this)?L.t("24 ore"):L.t("12 ore"))),selected,new Choice(){public void pick(int i){
             selected=i;
             if(i==0) manual();else if(i==1) toggle(Settings.Global.AUTO_TIME);else if(i==2) toggle(Settings.Global.AUTO_TIME_ZONE);else if(i==3) zones();else format();
         }},L.t("Actualiz."),new Runnable(){public void run(){show();}});
     }
     private void toggle(String key) {try{Settings.Global.putInt(getContentResolver(),key,automatic(key)?0:1);show();}catch(SecurityException denied){notice(L.t("Acces sistem indisponibil"));}}
     private void format() {
-        options(L.t("Format oră"),new String[]{L.t("24 ore"),L.t("12 ore")},new Choice(){public void pick(int i){
-            try {Settings.System.putString(getContentResolver(),Settings.System.TIME_12_24,i==0?"24":"12");show();}catch(SecurityException denied){notice(L.t("Modificarea setărilor nu este permisă"));}
+        boolean use24 = TimeDisplay.is24Hour(this);
+        options(L.t("Format oră"),new String[]{L.t("24 ore")+(use24?" ✓":""),L.t("12 ore")+(!use24?" ✓":"")},new Choice(){public void pick(int i){
+            try {
+                if (!Settings.System.putString(getContentResolver(),Settings.System.TIME_12_24,i==0?"24":"12")) {
+                    notice(L.t("Modificarea setărilor nu este permisă"));
+                    return;
+                }
+                HomeAgenda.invalidate();
+                show();
+            } catch(SecurityException denied) { notice(L.t("Modificarea setărilor nu este permisă")); }
         }});
     }
     private void zones() {

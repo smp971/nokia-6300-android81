@@ -101,7 +101,7 @@ public final class KeypadLockActivity extends LeoActivity {
         }
         void refresh(){
             palette=HomeStyle.palette(KeypadLockActivity.this,Appearance.palette(KeypadLockActivity.this));
-            Date now=new Date();time=android.text.format.DateFormat.getTimeFormat(KeypadLockActivity.this).format(now);
+            Date now=new Date();time=TimeDisplay.format(KeypadLockActivity.this,"HH:mm",now.getTime());
             date=new java.text.SimpleDateFormat("EEEE, d MMMM",L.locale()).format(now);
             cards=HomeCards.lockInfo(KeypadLockActivity.this,System.currentTimeMillis());
             preview=LeoNotificationService.preview(KeypadLockActivity.this,previewIndex);

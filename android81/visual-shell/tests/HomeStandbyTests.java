@@ -9,6 +9,7 @@ import android.widget.*;
 import java.io.*;
 import java.lang.reflect.*;
 import java.util.*;
+import ro.leo.i18n.L;
 
 /** Local presentation fixtures; no calls, messages, weather requests or playback. Restores all preferences. */
 public final class HomeStandbyTests extends Instrumentation {
@@ -52,6 +53,9 @@ public final class HomeStandbyTests extends Instrumentation {
     private static void capability(android.net.NetworkCapabilities caps,String method,int value)throws Exception{android.net.NetworkCapabilities.class.getMethod(method,int.class).invoke(caps,value);}
     private void contracts()throws Exception{
         check(KeyDiagnostics.control(KeyEvent.KEYCODE_DPAD_DOWN).equals("down")&&KeyDiagnostics.control(KeyEvent.KEYCODE_BACK).equals("back")&&KeyDiagnostics.control(KeyEvent.KEYCODE_CALL).equals("call"),"diagnostic includes reported control kinds");
+        check("ok".equals(KeyDiagnostics.control(KeyEvent.KEYCODE_DPAD_CENTER))
+                && "button5".equals(KeyDiagnostics.control(KeyEvent.KEYCODE_BUTTON_5)),
+                "trace can distinguish keypad OK from the headset fallback");
         for(int key=KeyEvent.KEYCODE_0;key<=KeyEvent.KEYCODE_9;key++)check(KeyDiagnostics.control(key)==null,"diagnostic never captures dialed digits");
         check(KeyDiagnostics.control(KeyEvent.KEYCODE_A)==null&&KeyDiagnostics.control(KeyEvent.KEYCODE_STAR)==null&&KeyDiagnostics.control(KeyEvent.KEYCODE_POUND)==null,"text and keypad symbols are excluded from trace");
         check(HomeNetworkBadges.technology("4G",true).equals("VoLTE 4G"),"voice IMS precedes LTE label");
@@ -61,17 +65,17 @@ public final class HomeStandbyTests extends Instrumentation {
         check(!HomeNetworkBadges.validatedCellular(caps)&&!HomeNetworkBadges.validatedCellular(null),"captive or missing network has no internet badge");
         capability(caps,"addCapability",android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);check(HomeNetworkBadges.validatedCellular(caps),"validated cellular network qualifies");
         capability(caps,"removeTransportType",android.net.NetworkCapabilities.TRANSPORT_CELLULAR);capability(caps,"addTransportType",android.net.NetworkCapabilities.TRANSPORT_WIFI);check(!HomeNetworkBadges.validatedCellular(caps),"validated Wi-Fi does not light a SIM globe");
-        int[] oldOrder=AppCatalog.parse("47,0,3");check(oldOrder.length==49&&oldOrder[0]==47&&oldOrder[1]==0&&oldOrder[2]==3&&oldOrder[48]==48,"KaiSIP appended without changing saved app IDs");
+        int[] oldOrder=AppCatalog.parse("47,0,3");check(oldOrder.length==50&&oldOrder[0]==47&&oldOrder[1]==0&&oldOrder[2]==3&&oldOrder[48]==48&&oldOrder[49]==49,"new apps append without changing saved app IDs");
         check(AppCatalog.NAMES.length==IconArt.COLORS.length&&AppCatalog.category(48)==1,"SIP tile has artwork and communication category");
         check(HomeContext.unreadLabel(0,0).isEmpty(),"zero unread omitted");
-        check(HomeContext.unreadLabel(2,1).equals("2 mesaje · 1 apel pierdut"),"explicit separate unread kinds");
-        check(HomeContext.unreadLabel(-1,2).equals("2 apeluri pierdute"),"negative messages omitted");
+        check(HomeContext.unreadLabel(2,1).equals("2"+L.t(" mesaje")+" · 1"+L.t(" apel pierdut")),"explicit separate unread kinds");
+        check(HomeContext.unreadLabel(-1,2).equals("2"+L.t(" apeluri pierdute")),"negative messages omitted");
         check(HomeStyle.badge(0).isEmpty()&&HomeStyle.badge(1).equals("1")&&HomeStyle.badge(100).equals("99+"),"bounded numeric badges");
-        check(WeatherFreshness.compact(100000000L,100000000L-21600000L).contains("date vechi"),"stale weather never looks current");
+        check(WeatherFreshness.compact(100000000L,100000000L-21600000L).startsWith(L.t("date vechi · ")),"stale weather never looks current");
         HomeCards.Card old=new HomeCards.Card(0,"Meteo · București","8°C · O condiție cu un nume foarte lung","",2,1);
-        check(HomeWeatherArt.detail(old,100000000L).startsWith("date vechi"),"old-data warning takes precedence over a long condition");
+        check(HomeWeatherArt.detail(old,100000000L).startsWith(L.t("date vechi · ")),"old-data warning takes precedence over a long condition");
         HomeCards.Card missing=new HomeCards.Card(0,"Meteo · Oraș lung","Prognoză neîncărcată","",-1,0);
-        check(!HomeWeatherArt.headline(missing).contains("0°")&&HomeWeatherArt.detail(missing,1).contains("neîncărcată"),"missing weather is not zero degrees");
+        check(!HomeWeatherArt.headline(missing).contains("0°")&&HomeWeatherArt.detail(missing,1).contains(L.t("Prognoză neîncărcată")),"missing weather is not zero degrees");
         check(BackupEngine.allowed("appearance",HomeStyle.KEY,"int")&&!BackupEngine.allowed("appearance",HomeStyle.KEY,"boolean"),"preset backup type");
         check(BackupEngine.allowed(HomeCanvasLayout.PREFERENCES,"8x","int")&&!BackupEngine.allowed(HomeCanvasLayout.PREFERENCES,"9x","int"),"only one new stable editor item");
         HomeCanvasLayout custom=new HomeCanvasLayout(getTargetContext());custom.x[2]=13;custom.y[2]=7;custom.visible[7]=false;custom.save(getTargetContext());
@@ -89,6 +93,7 @@ public final class HomeStandbyTests extends Instrumentation {
                 screen.reloadAppearance();screen.reloadCards();screen.grid=false;screen.time="08:42";screen.date="luni, 23 noiembrie";
                 UnreadState.sms=2;UnreadState.calls=1;screen.cards=new HomeCards.Card[]{new HomeCards.Card(5,"Notificări",HomeContext.unreadLabel(2,1),"")};screen.cardIndex=0;
                 screen.home.draw(canvas,screen);RectF[] f=screen.homeLayout.frames;
+                check(Math.abs(f[2].centerX()-120)<.1f&&Math.abs(f[3].centerX()-120)<.1f,"clock and date share the center axis "+preset+"/"+text+"/"+theme);
                 check(!RectF.intersects(f[2],f[3])&&!RectF.intersects(f[3],f[8]),"clock/date/weather separation "+preset+"/"+text+"/"+theme);
                 check(f[8].bottom<f[5].top&&f[5].bottom<f[6].top&&f[6].bottom<=276,"weather/card/shortcuts above softkeys");
                 check(!RectF.intersects(f[4],f[7]),"SIM labels keep separate bounds");
@@ -111,7 +116,26 @@ public final class HomeStandbyTests extends Instrumentation {
         getTargetContext().getSharedPreferences("weather",0).edit().putString("data","").commit();waitForIdleSync();shot("home-empty-weather");
         ui(new Runnable(){public void run(){screen.reloadCards();check(screen.weather.weatherCode<0,"missing cached observation remains unknown");}});
         ui(new Runnable(){public void run(){screen.shortcut=MainActivity.Screen.WEATHER_FOCUS;screen.invalidate();}});
-        ActivityMonitor weather=addMonitor(WeatherActivity.class.getName(),null,true);try{press(KeyEvent.KEYCODE_DPAD_CENTER);check(weather.getHits()==1,"OK opens compact weather");}finally{removeMonitor(weather);}
+        ActivityMonitor weather=addMonitor(WeatherActivity.class.getName(),null,true);
+        try {
+            final int ok=KeyEvent.KEYCODE_DPAD_CENTER;
+            final long down=SystemClock.uptimeMillis();
+            cancel(ok);
+            ui(new Runnable(){public void run(){
+                MainActivity home=(MainActivity)page;
+                home.onKeyUp(ok,new KeyEvent(down,down+10,KeyEvent.ACTION_UP,ok,0));
+                home.onKeyDown(ok,new KeyEvent(down,down,KeyEvent.ACTION_DOWN,ok,0));
+            }});
+            check(weather.getHits()==0,"orphan release, canceled press and standalone down cannot open an app");
+            ui(new Runnable(){public void run(){
+                MainActivity home=(MainActivity)page;
+                home.onWindowFocusChanged(false);
+                home.onKeyUp(ok,new KeyEvent(down,down+30,KeyEvent.ACTION_UP,ok,0));
+            }});
+            check(weather.getHits()==0,"release after loss of focus cannot open an app");
+            press(ok);
+            check(weather.getHits()==1,"one complete OK press opens compact weather");
+        }finally{removeMonitor(weather);}
         press(KeyEvent.KEYCODE_BACK);check(screen.shortcut==-1,"Back clears weather focus");
         ui(new Runnable(){public void run(){screen.homeLayout.visible[6]=false;screen.homeLayout.visible[5]=false;screen.shortcut=-1;}});
         press(KeyEvent.KEYCODE_DPAD_RIGHT);check(screen.shortcut==MainActivity.Screen.WEATHER_FOCUS,"D-pad reaches weather when other Home elements hidden");

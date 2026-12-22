@@ -84,9 +84,9 @@ final class LeoHome {
             editableText(canvas, screen, 1, banner, 12, palette.slate()?127:129, 10, palette.accent, MEDIUM, false);
         }
         boolean slate = palette.slate();
-        editableText(canvas, screen, 2, screen.time, slate?120:12, 89,
-            screen.compactClock ? 40 : 56, primaryColor, highContrast||slate||palette.androidStyle()?MEDIUM:CLOCK, slate);
-        editableText(canvas, screen, 3, screen.date, slate?120:14, 112, 13, palette.secondary(), REGULAR, slate);
+        editableText(canvas, screen, 2, screen.time, WIDTH / 2f, 89,
+            screen.compactClock ? 40 : 56, primaryColor, highContrast||slate||palette.androidStyle()?MEDIUM:CLOCK, true);
+        editableText(canvas, screen, 3, screen.date, WIDTH / 2f, 112, 13, palette.secondary(), REGULAR, true);
         if((screen.weatherAvailable()||screen.editing)&&screen.homePart(canvas,8,9,137,231,180)){
             if(screen.shortcut==MainActivity.Screen.WEATHER_FOCUS)tile(canvas,9,137,231,180,8,true);
             weatherArt.draw(canvas,palette,screen.weather,weatherBounds,System.currentTimeMillis());
@@ -115,9 +115,11 @@ final class LeoHome {
                               float anchor, float baseline, float size, int color, Typeface font,
                               boolean centered) {
         prepare(size, font);
+        float width = paint.measureText(label);
+        if (id == 2 && width > 202) paint.setTextSize(paint.getTextSize() * 202 / width);
         String fitted = KeypadText.fit(paint, label, 202);
         paint.getTextBounds(fitted, 0, fitted.length(), glyphBounds);
-        float left = centered ? anchor - paint.measureText(fitted) / 2 : anchor;
+        float left = centered ? anchor - glyphBounds.exactCenterX() : anchor;
         if (screen.homePart(canvas, id, left + glyphBounds.left - 4, baseline + glyphBounds.top - 3,
                 left + glyphBounds.right + 4, baseline + glyphBounds.bottom + 3)) {
             label(canvas, fitted, left, baseline, color, Paint.Align.LEFT);

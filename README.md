@@ -379,12 +379,16 @@ back up or restore partitions, and review recovery logs.
 
 ### KeyShell Stability ROM
 
-The Android 8.1 Stability ROM includes Android · Light and Dark, software
-rendering for Pocket Board and the other KeyShell web apps, and a first-boot
-limit of 8 cached Android processes. Use KeyShell Recovery Universal v1.1 on
-the Nokia 6300 4G TA-1286 development unit `695d`. The signed ZIP supports
-a separate microSD profile or a clean eMMC install that erases internal data.
-[ROM and SHA-256 checksums](https://github.com/smp971/nokia-6300-android81/releases/tag/keyshell-rom-stability-v1.0) ·
+Version 1.1 centers the dashboard clock and date, defaults to 24-hour time,
+and requires a complete OK press to open a launcher item. Change the
+shared Android and KeyShell format in **Settings → Date & time → Time format**.
+The ROM includes Android · Light and Dark, software rendering for the KeyShell
+web apps, and a first-boot limit of 8 cached Android processes.
+
+Use KeyShell Recovery Universal v1.1 on the Nokia 6300 4G TA-1286 development
+unit `695d`. The signed ZIP supports a separate microSD profile or a clean
+eMMC install that erases internal data.
+[ROM and SHA-256 checksums](https://github.com/smp971/nokia-6300-android81/releases/tag/keyshell-rom-stability-v1.1) ·
 [Installation steps](android81/QUICK-INSTALL.md#keyshell-stability-rom)
 
 ### December 5 clean ROM

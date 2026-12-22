@@ -6,18 +6,17 @@ import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.widget.*;
-import java.text.SimpleDateFormat;
 import java.util.*;
 import ro.leo.i18n.L;
 
 /** Recycled native message cards; no bitmaps, animation or retained message data. */
 final class MessageUi {
     static final String[] TABS=L.array(new String[]{"Conversații","Ciorne","Arhivă"});
-    static String time(long when){
+    static String time(android.content.Context context,long when){
         Calendar today=Calendar.getInstance(),date=Calendar.getInstance();date.setTimeInMillis(when);
         boolean sameYear=today.get(Calendar.YEAR)==date.get(Calendar.YEAR);
         String pattern=sameYear&&today.get(Calendar.DAY_OF_YEAR)==date.get(Calendar.DAY_OF_YEAR)?"HH:mm":sameYear?"dd MMM":"dd.MM.yy";
-        return new SimpleDateFormat(pattern,L.locale()).format(new Date(when));
+        return TimeDisplay.format(context,pattern,when);
     }
     static GradientDrawable card(LeoActivity owner,boolean selected){
         GradientDrawable shape=Appearance.surface(selected?owner.palette.selection:owner.palette.card,owner.dp(10));
@@ -43,7 +42,7 @@ final class MessageUi {
             this.unread=unread;
             title.setText((pinned?"★ ":"")+(unread?"● ":"")+name);
             title.setTypeface(unread?Typeface.DEFAULT_BOLD:UiChrome.TITLE);
-            snippet.setText(body.replace('\n',' '));date.setText(time(when));meta.setText(status);
+            snippet.setText(body.replace('\n',' '));date.setText(time(owner,when));meta.setText(status);
             meta.setCompoundDrawables(slot>=0&&slot<2?new SimIcon(slot,owner.dp(13),owner.palette.accent):null,null,null,null);meta.setCompoundDrawablePadding(owner.dp(4));
             avatar.setImageDrawable(new AvatarArt(name,owner.dp(30)));paint();
             setContentDescription(title.getText()+". "+body+". "+status);

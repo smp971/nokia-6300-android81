@@ -35,8 +35,8 @@ public final class DailyToolsTests extends Instrumentation {
             setup.edit().putInt("step",3).commit();open(SetupWizardActivity.class);check(step()==3,"wizard resumes saved SIM step");
             sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER);waitForIdleSync();check(step()==4,"OK advances without changing SIM");
             close();open(SetupWizardActivity.class);check(step()==4,"wizard persists progress across activity restart");close();restore(setup,savedSetup);
-            fixture.edit().clear().putBoolean("enabled",false).commit();check(SoundScheduleActivity.boundary(fixture).equals(ro.leo.i18n.L.t("Programul este oprit")),"disabled schedule has no fake countdown");
-            fixture.edit().putBoolean("enabled",true).putLong("skip-until",System.currentTimeMillis()+60000).commit();check(SoundScheduleActivity.boundary(fixture).startsWith(ro.leo.i18n.L.t("Suspendat manual până la ")),"manual override is visible");
+            fixture.edit().clear().putBoolean("enabled",false).commit();check(SoundScheduleActivity.boundary(getTargetContext(),fixture).equals(ro.leo.i18n.L.t("Programul este oprit")),"disabled schedule has no fake countdown");
+            fixture.edit().putBoolean("enabled",true).putLong("skip-until",System.currentTimeMillis()+60000).commit();check(SoundScheduleActivity.boundary(getTargetContext(),fixture).startsWith(ro.leo.i18n.L.t("Suspendat manual până la ")),"manual override is visible");
             check(DownloadsActivity.validUrl("https://example.org/file")&&!DownloadsActivity.validUrl("file:///etc/passwd")&&!DownloadsActivity.validUrl("https://user:pass@example.org/file"),"download URL restrictions");
             check("25%".equals(DownloadsActivity.progress(25,100))&&"100%".equals(DownloadsActivity.progress(200,100))&&"0 B".equals(DownloadsActivity.progress(-1,-1)),"progress is bounded and handles unknown size");
             download(c);

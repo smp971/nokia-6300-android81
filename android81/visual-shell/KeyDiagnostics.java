@@ -16,6 +16,10 @@ final class KeyDiagnostics {
             case KeyEvent.KEYCODE_DPAD_DOWN:return "down";
             case KeyEvent.KEYCODE_DPAD_LEFT:return "left";
             case KeyEvent.KEYCODE_DPAD_RIGHT:return "right";
+            case KeyEvent.KEYCODE_DPAD_CENTER:return "ok";
+            case KeyEvent.KEYCODE_ENTER:return "enter";
+            case KeyEvent.KEYCODE_BUTTON_4:return "button4";
+            case KeyEvent.KEYCODE_BUTTON_5:return "button5";
             case KeyEvent.KEYCODE_BACK:return "back";
             case KeyEvent.KEYCODE_CALL:return "call";
             default:return null;
@@ -38,6 +42,6 @@ final class KeyDiagnostics {
         Log.i("KeyShellInput",route+" control="+key+" action="+event.getAction()
             +" repeat="+event.getRepeatCount()+" scan="+event.getScanCode()+" device="+event.getDeviceId()
             +" down_ms="+event.getDownTime()+" event_ms="+event.getEventTime()+" seen_boot_ms="+now
-            +" canceled="+event.isCanceled());
+            +" flags="+event.getFlags()+" canceled="+event.isCanceled());
     }
 }

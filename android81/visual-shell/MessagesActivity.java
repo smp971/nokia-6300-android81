@@ -302,7 +302,7 @@ public final class MessagesActivity extends LeoActivity {
         viewingMessages=false;loadingMessages=false;
         Message m=rows.get(index);
         begin(L.t("Detalii SMS"));
-        root.addView(text(state(m)+" · "+messageSim(m)+"\n"+new SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault()).format(new Date(m.date)),14));
+        root.addView(text(state(m)+" · "+messageSim(m)+"\n"+TimeDisplay.format(this,"dd.MM.yyyy HH:mm",m.date),14));
         ScrollView scroll=new ScrollView(this); scroll.addView(text(m.body,19));
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         left=new Runnable() { public void run() { messageOptions(address,rows,index); } };
@@ -327,7 +327,7 @@ public final class MessagesActivity extends LeoActivity {
         final int[] focus={Math.max(0,Math.min(selected,rows.size()-1))};
         trackViewport(page,thread,rows,true);
         final SimpleDateFormat day=new SimpleDateFormat("dd MMM yyyy",Locale.getDefault());
-        final SimpleDateFormat clock=new SimpleDateFormat("HH:mm",Locale.getDefault());
+        final SimpleDateFormat clock=TimeDisplay.formatter(this,"HH:mm");
         BaseAdapter adapter=new BaseAdapter() {
             public int getCount() { return rows.size(); }
             public Object getItem(int i) { return rows.get(i); }

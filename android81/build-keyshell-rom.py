@@ -140,6 +140,7 @@ def build(args):
                 "The internal install requires the original verified backup images on the card.\n"
                 "Empty Userdata comes from the approved clean ROM.\n"
                 "First boot sets Android's cached-process limit to 8.\n"
+                "The default is 24-hour time. Change it in Settings > Date & time > Time format.\n"
                 + ("Boot includes the verified keypad wake change.\n" if args.wake_boot
                    else "Boot comes from the approved clean ROM.\n")
                 + ("Includes the native chooser focus overlay.\n" if args.chooser else "")
